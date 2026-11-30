@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_paid_pilot:
-        description: 'One bounded pilot within US$10 / 500 min; launch window ends 2026-12-05 00:00 UTC'
+        description: 'Accepted one-off pilot is closed; false allows read-only preflight, true is rejected'
         type: boolean
         required: true
         default: false

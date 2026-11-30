@@ -1,14 +1,15 @@
 # RTX 3090 / RTX 5090 探索性 pilot
 
-`configs/pilot.json` 填补 smoke 与 performance 之间的预算空档。它复用同一 engine、
-测量协议、三种 sampler、结果验证和 study 级恢复；默认入口仍为 smoke，performance 配置不变。
-本文件是实验方案，**没有真实 CUDA 性能结果**。CPU 测试和 dry-run 不能证明目标硬件可用或更快。
+`configs/pilot.json` 填补 smoke 与 performance 之间的预算空档，复用同一 engine、
+测量协议、三种 sampler、结果验证和 study 级恢复；默认入口仍为 smoke。
+本文件保留跨卡实验方案，**3090/5090 cold/warm 尚未运行**。
 
-2026-11-27 SGT 更新：M1 已在 PRO 6000 Blackwell MIG 24GB 通过小型 smoke，
-25 项 GPU 测试、18 项 study、108 个配对 worker 及独立清理均已验证，见
-[M1 验收记录](M1_ACCEPTANCE.md)。这不是本 pilot 的验收，也不代表 3090/5090 已通过。
-后续 pilot 显式开启 `--confirm-repetitions 6`；[单卡 pilot 预算控制器与独立验收器](PILOT_ACCEPTANCE.md)已实现，
-采用新的 US$10 / 500 分钟授权和独立手动工作流；GPU pilot 尚未执行。旧 smoke 窗口仍过期。
+2026-11-30 SGT 更新：单卡 cold 先在 **RTX 4090** 完成验收，25 项 GPU 测试、
+12 项 study、216 次搜索、72 个配对 worker 均通过，并独立确认清理。
+[RMSNorm 的约 1.27× 收益与两项 GEMM 退步](PILOT_ACCEPTANCE.md)均保留；
+这不代表 3090/5090 或迁移已验收。累计预留 $0.80、本次计时 1,530 秒，
+已完成的 US$10 / 500 分钟单次授权关闭；以下手动命令是未来实验方案，不构成新的付费启动。
+此前 MIG 小型 smoke 见 [M1 验收记录](M1_ACCEPTANCE.md)。
 
 ## 固定协议与候选预算
 
@@ -42,11 +43,11 @@ RMSNorm 不足以代表大空间中的 BO 收敛，仅作小空间对照。
 
 启用六次独立配对复测后，单卡 cold 另需 72 个 paired worker，目标 cold+warm 另需 96 个；
 上述推荐迁移路线共需 168 个。每个 paired worker 的 timeout 同为 60 秒；
-需在搜索之外另计复测、GPU 测试、启动、传输和清理的总预算。不能直接沿用 smoke 时限。
+需在搜索之外另计复测、GPU 测试、启动、传输和清理的总预算。跨卡控制器尚待实现，不能直接沿用 smoke 时限或已关闭的单卡授权。
 
 单卡 cold 的 worker timeout 之和为 12,960 秒（3.6 小时），目标 cold/warm 为 17,280 秒（4.8 小时）。
 这只是极端情况下的 worker 时间额度，**不是预期时长或整套运行上限**；GPU 测试、数据库、
-报告与归档有额外开销。完成后需人工停止收费资源；脚本不会停租。本次开发不创建任何实例。
+报告与归档有额外开销。下方普通 runner 不会停租，使用者需负责清理；已验收的付费单卡工作流另有自动清理与独立恢复。
 中断后的 study 可能从头重跑，因此恢复会增加实际累计计算量；上表不包含被归档的旧尝试。
 
 ## 先 dry-run，再由操作者启动
@@ -59,7 +60,7 @@ ghcr.io/jasonjiang8866/flashattentionanycard-runpod@sha256:972e5e3fbfbc80fde96cb
 
 镜像源码和 revision label 均为 `f979f1af25b5e9e4a3254ec2e195cf681c61e84d`；
 [发布证据](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/43898896512) 与完整离线验证说明见 [README.md](README.md#当前-m1-实验镜像)。
-本镜像包含 GPU-test device-selection 修复、PyTorch 基线与独立复测，已通过上述 MIG smoke。
+本镜像包含 GPU-test device-selection 修复、PyTorch 基线与独立复测，已通过 MIG smoke 及 RTX 4090 单卡 pilot。
 旧 2026-10-30 和 2026-10-28 digest 仅供历史复现；后者不含 pilot。
 镜像内工作目录为 `/opt/bo-kernel-tuner`，配置为 `runpod/configs/pilot.json`。
 Docker 无 GPU dry-run 命令见 README；必须覆盖默认 CMD，避免自动启动真实实验。

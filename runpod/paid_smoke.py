@@ -302,6 +302,8 @@ def preflight(api, *, suite="smoke"):
 
 def authorization_guard(*, require_marker=True, suite="smoke"):
     limits = policy(suite)
+    if limits.closed:
+        raise RuntimeError("This paid authorization is closed after acceptance")
     run = identity()
     if (
         os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
@@ -670,7 +672,12 @@ def main():
     if args.mode == "plan":
         print(
             json.dumps(
-                {**workload_plan(args.suite), "cost": quote(args.rate, suite=args.suite)}, indent=2
+                {
+                    **workload_plan(args.suite),
+                    "authorization_closed": policy(args.suite).closed,
+                    "cost": quote(args.rate, suite=args.suite),
+                },
+                indent=2,
             )
         )
         return

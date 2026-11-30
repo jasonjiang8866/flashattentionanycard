@@ -158,7 +158,12 @@ the accepted 18-study smoke; it is not a paid pilot launcher.
 
 ## Next development slice
 
-Update 2026-11-28 SGT: the [single-GPU pilot controller and acceptance verifier](PILOT_ACCEPTANCE.md)
+Update 2026-11-30 SGT: the [RTX 4090 single-GPU pilot](PILOT_ACCEPTANCE.md)
+passed on November 29. Its evidence and CPU diagnostics are now recorded; the pilot ledger
+reserves $0.80 cumulatively and 1,530 seconds, and closes the accepted one-off authorization.
+The following M1 handoff records the historical sequence; matched cross-GPU validation remains pending.
+
+Historical update 2026-11-28 SGT: the [single-GPU pilot controller and acceptance verifier](PILOT_ACCEPTANCE.md)
 now implement steps 2–3 below under the new US$10 / 500-minute allowance. Step 1 was merged
 in PR #15. Pilot GPU execution and the cross-GPU comparison remain pending.
 

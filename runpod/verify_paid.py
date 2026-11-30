@@ -4,6 +4,7 @@ import hashlib
 import json
 import tarfile
 import tempfile
+from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path, PurePosixPath
 
@@ -16,7 +17,9 @@ from runpod.verify_m1 import verify_confirmations
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def verify_archive(archive, *, suite="smoke", expected_gpu=None):
+@contextmanager
+def verified_archive(archive, *, suite="smoke", expected_gpu=None):
+    """Yield a temporary result directory only after every acceptance gate passes."""
     if suite not in {"smoke", "pilot"}:
         raise ValueError("Unsupported paid suite")
     archive_root = "faac-" + suite
@@ -127,7 +130,12 @@ def verify_archive(archive, *, suite="smoke", expected_gpu=None):
                 files = list(folder.rglob(name))
                 if not files or any(not p.stat().st_size for p in files):
                     raise RuntimeError("Missing report")
-        return confirmation_counts
+        yield output, confirmation_counts
+
+
+def verify_archive(archive, *, suite="smoke", expected_gpu=None):
+    with verified_archive(archive, suite=suite, expected_gpu=expected_gpu) as (_, counts):
+        return counts
 
 
 def main():
