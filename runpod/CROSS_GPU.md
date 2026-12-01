@@ -1,0 +1,151 @@
+# Cross-architecture pilot preparation and evidence verification
+
+Updated **2026-12-02 SGT**. The CPU preparation/verification layer is implemented;
+**no target GPU experiment has run**. This slice reuses the accepted RTX 4090 source
+archive from [PILOT_ACCEPTANCE.md](PILOT_ACCEPTANCE.md). It does not reopen that
+completed one-off authorization or provide a paid launch entrypoint.
+
+## Fixed comparison
+
+| Item | Contract |
+|---|---|
+| Source | Accepted run 46254063829, RTX 4090 (Ada), exact archive hash from the committed acceptance record |
+| Source selection | Cold TPE seed 0 only; at most three distinct successful candidates, ranked by source latency and filtered for target legality |
+| Target | Explicitly declared GPU model and compute capability; actual archive must match and have a different capability and UUID from the source |
+| Target methods | Grid, Random, cold TPE, warm TPE; seeds 0 and 1 |
+| Workloads | Same FP16 GEMM 2048³ and RMSNorm 4096×4096, full domains, same code and measurement settings |
+| Attempts | GEMM 24 and RMSNorm 12 per method/seed, including failed/pruned/duplicate/queued attempts |
+| Target total | 16 studies, 288 attempts, 16 confirmations, 96 paired workers |
+| Source plus target | 28 studies, 504 attempts, 168 paired workers; source is reused, not rerun |
+| Primary descriptive metric | Cold TPE confirmation median / warm TPE confirmation median, separately per target seed; below 1 means warm regressed |
+| Source cost | $0.380589686 conservative increment and 1,529.236261 seconds; report separately, include in cumulative accounting |
+
+This is an **Ada-source** experiment. It does not constitute the originally proposed
+3090/Ampere → 5090/Blackwell validation. Preparing another source requires a newly
+reviewed source acceptance record and scope. The target choice below is a planning
+example; capacity, price, driver compatibility and actual hardware remain unverified.
+
+Parameters are enqueued and recompiled/validated/measured on the target. Source
+latencies never become target observations. If target legality leaves fewer than
+three candidates, record the actual count; zero candidates reject the experiment.
+Cold/warm results come from the same target suite; do not compare source milliseconds
+against target milliseconds as evidence of a search-method advantage. Two target
+seeds and one source seed remain exploratory. Ratios of independent confirmation
+medians are descriptive, not paired cold/warm confidence intervals. Negative transfer,
+failed attempts and pruning remain in the report.
+
+## Prepare on CPU
+
+Use this checkout in a CPU environment with Optuna 4.9.0. Retrieve the original result
+ZIP (artifact 15307783989) as described in [pilot acceptance](PILOT_ACCEPTANCE.md#offline-reproduction).
+The tool itself requires the exact inner archive hash recorded in the repository:
+
+```text
+d35d497853fb6673f783adffbfeec0a650004a1fa20ff09ed82b56e68cb96a24
+```
+
+```bash
+python -m pip install 'optuna==4.9.0'
+python -m runpod.cross_gpu prepare /path/to/pilot.tar.gz \
+  --target-gpu 'NVIDIA GeForce RTX 5090' --target-capability 12 0 \
+  --hypothetical-gpu-rate 1.50 \
+  --output /tmp/cross-gpu-prepared
+```
+
+This verifies the entire source archive, GPU test evidence, all studies and raw-sample
+confirmations before writing anything. It checks the full manifest against the accepted
+record, then writes a deterministic `contract.json` and copies the two source TPE
+studies with their original result/CSV/database/receipt bytes under `source/cases/`.
+The CLI prints the contract SHA-256; retain it from the reviewed preparation output.
+An existing output directory is refused. No CUDA library, credential, API call or
+Pod is needed for preparation after installing the CPU dependency.
+
+The contract's target metadata is **declared, not probed**. Source seed, top-k,
+workload, method order, attempts, confirmation count and image are fixed. There is no
+source-seed/top-k/workload CLI override. Source and target must retain the accepted
+image's workload source `f979f1af25b5e9e4a3254ec2e195cf681c61e84d`, runner and dependency
+pins. The new CPU tools run outside that existing image; no image publication is
+required for this slice.
+
+For a CPU-only preview using the unchanged runner:
+
+```bash
+python -m runpod.launch pilot --confirm-repetitions 6 --dry-run \
+  --source-run /tmp/cross-gpu-prepared/source --source-seed 0 --top-k 3 \
+  --output /tmp/future-target/faac-pilot
+```
+
+This must report 16 studies, 288 attempts and 96 confirmation workers. The runner's
+ordinary dry-run still defers target legality to GPU preflight. The prepared source
+receipts and the contract must be rechecked before any later paid creation/execution.
+
+## Budget planning is not authorization
+
+The contract carries the previously reserved **$0.80 and 1,530 seconds**, rather than
+treating source acquisition as free. Under the existing reference $10 / 500-minute
+ceiling and a **hypothetical** target GPU rate of $1.50/hour, 120 minutes work plus
+10 minutes cleanup yields:
+
+- Target incremental estimate: **$3.262896825**, including 40 GB ephemeral disk.
+- Project cumulative estimate: **$4.062896825**, including the $0.80 reserve.
+- Project time accounted: **9,330 seconds / 155.5 minutes**, including the source.
+
+These are planning calculations, not live quotes, invoices or renewed permission.
+`launch_authorized` is always false. No automatic retry or source rerun is included.
+The 384 target workers have a combined timeout allowance of **23,040 seconds**;
+this is not an expected runtime or a suite billing cap. The proposed 120-minute work
+window may expire before all studies finish; partial results cannot pass the complete
+fair-budget gate. Startup, GPU tests, transfer and CPU verification also consume time.
+
+A subsequent paid-controller slice must enforce a newly reviewed execution scope,
+fresh inventory/quote/account checks, source delivery integrity, a bounded deadline,
+no duplicate creation, result retrieval and owned-resource cleanup with independent
+absence verification. The current cold paid workflow deliberately rejects the
+16-study transfer plan.
+
+## Verify returned target evidence on CPU
+
+The future target must use the output basename **`faac-pilot`** so its archive root
+matches the fixed verifier. Keep source and target archives in separate directories.
+Get the target SHA-256 from the trusted worker/result retrieval record; do not derive
+an "expected" hash from an untrusted input merely to bypass the pin.
+
+```bash
+python -m runpod.cross_gpu verify \
+  /path/to/source/pilot.tar.gz /path/to/target/faac-pilot.tar.gz \
+  --contract /tmp/cross-gpu-prepared/contract.json \
+  --contract-sha256 REVIEWED_CONTRACT_SHA256 \
+  --target-sha256 RETRIEVED_TARGET_SHA256
+```
+
+Verification rebuilds the contract from the pinned source and fixed protocol, then
+reuses the full archive safety, member-hash, study/confirmation receipt, exact-plan,
+GPU-test and sample-statistic gates. Additional transfer gates check:
+
+- Target name/capability, a distinct nonunknown UUID, complete hardware properties,
+  and identical dependency versions across source, target manifest and target studies.
+- Source-result hashes and fixed source seed/top-k in the target manifest.
+- Recomputed target-legal candidate queue and exact warm prefix parameters/ranks.
+  Cold studies and later ordinary trials cannot carry warm-start ranks.
+- Exact transfer metadata, startup count, timeout, precision/measurement protocol,
+  no heuristic pruning override, terminal trial states and static legality of successes.
+- All 16 studies, 288 attempts and 96 held-out paired workers; each confirmation is
+  bound to its corresponding target study and recomputed from raw samples.
+
+The returned status is **`artifact_evidence_verified`**, with
+`paid_execution_accepted: false`. This intentionally does not certify provider
+billing or Pod cleanup. Both remain necessary for end-to-end paid acceptance.
+
+## Validation evidence and next slice
+
+[Preparation check](evidence/cross-gpu-preparation-20261202.json) records the actual
+CPU reconstruction using the accepted 4090 archive and a declared 5090 target.
+It contains no target measurements. Synthetic CPU tests exercise complete target
+archives, rehashed source/protocol/queue substitutions, distinct identity, short
+budgets, target legality, failures/pruning, negative transfer and output preservation.
+The original 12-study cold verifier remains strict and its accepted archive still
+passes unchanged.
+
+Next: connect this contract and checker to bounded source delivery, target worker,
+paid admission, result retrieval and independent cleanup. Then prepare a concrete
+execution proposal; only real target GPU evidence can establish transfer acceptance.

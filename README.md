@@ -8,7 +8,7 @@ It targets Linux + NVIDIA CUDA with compute capability 8.0 or newer, including A
 
 ## Project progress
 
-Updated **2026-11-30 (SGT)**. The **RTX 4090 large-shape pilot passed on 2026-11-29 (SGT)**:
+Updated **2026-12-02 (SGT)**. The **RTX 4090 large-shape pilot passed on 2026-11-29 (SGT)**:
 25 GPU tests passed without skips, 12 search studies completed **216 attempts**, and all
 12 frozen winners completed six independent candidate/PyTorch pairs (**72 paired workers**).
 
@@ -18,7 +18,7 @@ Updated **2026-11-30 (SGT)**. The **RTX 4090 large-shape pilot passed on 2026-11
 | M1: PyTorch baselines and independent confirmation | Accepted on the same GPU model; 25 GPU tests, 18 studies, 108 paired workers | [M1 acceptance](runpod/M1_ACCEPTANCE.md) |
 | Single-GPU large-shape pilot | Accepted on RTX 4090; FP16 GEMM 2048³ and RMSNorm 4096×4096, two search seeds | [Pilot run](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46254063829), [independent cleanup](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46256159141) |
 | Evidence and CPU diagnostics | Acceptance/provenance/budget records committed; deterministic diagnostics rebuilt from the hash-pinned archive | [Acceptance and reproduction](runpod/PILOT_ACCEPTANCE.md), [diagnostic report](runpod/evidence/pilot-20261129-diagnostics.md) |
-| Next: matched cross-GPU study | Protocol/controller development pending; 3090/5090 cold/warm validation not run | [Exploratory protocol](runpod/PILOT.md) |
+| Cross-GPU preparation and verification | CPU source preparation and 16-study cold/warm evidence checker implemented; paid controller integration and target GPU run pending | [Cross-GPU contract](runpod/CROSS_GPU.md) |
 
 RMSNorm's paired median speedups versus PyTorch were **1.270–1.278×**. GEMM ranged
 from **0.889–1.012×**, including regressions for Random seed 0 and Grid seed 1.

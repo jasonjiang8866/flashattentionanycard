@@ -1,0 +1,69 @@
+{
+  "budget_plan": {
+    "basis": "hypothetical_quote_not_live_price_or_new_authorization",
+    "note": "Includes the source and prior project reserve; no automatic retry. A future paid controller must enforce fresh quote, authorization, deadlines and independent cleanup.",
+    "project_cumulative_estimate": {
+      "approved_seconds": 30000,
+      "approved_usd": 10,
+      "cleanup_seconds": 600,
+      "disk_hourly_usd": 0.005952380952380952,
+      "gpu_hourly_usd": 1.5,
+      "note": "Estimate, not a provider-enforced spending cap; deletion failure can overrun.",
+      "planned_total_seconds": 9330,
+      "planned_total_usd": 4.062896825396825,
+      "pricing_source": "https://docs.runpod.io/pods/pricing",
+      "prior_seconds": 1530,
+      "prior_spend_reserve_usd": 0.8,
+      "storage_gb": 40,
+      "transfer_seconds": 180,
+      "transfer_usd": 0,
+      "unallocated_reserve_usd": 5.937103174603174,
+      "work_seconds": 7200
+    },
+    "source_rerun_included": false,
+    "source_reused": true,
+    "target_incremental_estimate_usd": 3.262896825396825
+  },
+  "checked_date_sgt": "2026-12-02",
+  "contract_sha256": "67d1c7fd3268b47a93b77c4c24dcebac6e8d54252002a06d6bcd043d39557e97",
+  "copied_source_files": {
+    "source/cases/gemm_fp16/tpe-seed-0/receipt.json": "5fda8727555a5bf36bab7540ccb8f55908644d13f93ada968fef2e8e2b0a45d2",
+    "source/cases/gemm_fp16/tpe-seed-0/result.json": "4920e7db72d8510a704bb2e956d1c40c5dc2a30ef74927f78df3f2f8e763f565",
+    "source/cases/gemm_fp16/tpe-seed-0/study.sqlite3": "f091498f7b501826ddba3f6d894bdcc55224d2a88e9df45e27a2c1d53ab2fb32",
+    "source/cases/gemm_fp16/tpe-seed-0/trials.csv": "c388cfa2fa3fd28928d049cb6d9f21d5195126e10aa92c02cab784a788fecb3e",
+    "source/cases/rmsnorm_fp16/tpe-seed-0/receipt.json": "a55847c3dac4c69bd461a30a5bc358f7f7f2c9bea231fd71dc88b293857cbe5a",
+    "source/cases/rmsnorm_fp16/tpe-seed-0/result.json": "4e6b3b2bb83e60f9ba3e378a2168268ef01d83a22da1eda988b1444f5bc455b7",
+    "source/cases/rmsnorm_fp16/tpe-seed-0/study.sqlite3": "8e5dfa142e0498fe225bde83ce94b2e7bf19d3ca1161d4e9910b641929bcfce5",
+    "source/cases/rmsnorm_fp16/tpe-seed-0/trials.csv": "6fdd28e97298c92c3fb4ddeb30e03d436e9e7a746544a2909df23044f6cc6c76"
+  },
+  "counts": {
+    "source_plus_target_paired_workers": 168,
+    "source_plus_target_search_attempts": 504,
+    "source_plus_target_studies": 28,
+    "target_confirmations": 16,
+    "target_paired_workers": 96,
+    "target_search_attempts": 288,
+    "target_studies": 16,
+    "target_worker_timeout_sum_s": 23040
+  },
+  "launch_authorized": false,
+  "runner_dry_run": {
+    "confirmation_workers": 96,
+    "max_attempts": 288,
+    "source_validation": "deferred until execution",
+    "studies": 16
+  },
+  "schema_version": 1,
+  "source_archive_sha256": "d35d497853fb6673f783adffbfeec0a650004a1fa20ff09ed82b56e68cb96a24",
+  "source_seed": 0,
+  "status": "source_verified_target_not_run",
+  "target_declaration": {
+    "capability": [
+      12,
+      0
+    ],
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "hardware_verified": false
+  },
+  "top_k": 3
+}
