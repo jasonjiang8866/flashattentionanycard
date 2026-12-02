@@ -272,6 +272,34 @@ class TransferLifecycleTests(unittest.TestCase):
             transfer.deliver_inputs("http://unused", "token", time.time() + 60)
         self.assertEqual(opener.open.call_count, 1)
 
+    def test_proxy_startup_404_is_retried_without_recreating_a_pod(self):
+        opener = Mock()
+        accepted = Mock()
+        accepted.__enter__ = Mock(return_value=Mock(status=204))
+        accepted.__exit__ = Mock(return_value=False)
+        opener.open.side_effect = [
+            urllib.error.HTTPError("http://unused", 404, "starting", {}, None),
+            accepted,
+            accepted,
+        ]
+        with (
+            patch.object(transfer.urllib.request, "build_opener", return_value=opener),
+            patch.object(transfer.time, "sleep"),
+        ):
+            transfer.deliver_inputs("http://unused", "token", time.time() + 60)
+        self.assertEqual(opener.open.call_count, 3)
+        requests = [call.args[0] for call in opener.open.call_args_list]
+        self.assertEqual(
+            [req.full_url for req in requests],
+            ["http://unused/source", "http://unused/source", "http://unused/contract"],
+        )
+        self.assertTrue(
+            all(
+                req.get_header("User-agent") == "flashattentionanycard-actions/0.1"
+                for req in requests
+            )
+        )
+
     def test_worker_rejects_wrong_target_before_extracting_or_launching(self):
         url = self.server()
         transfer.deliver_inputs(url, "cpu-test-only", time.time() + 5)

@@ -103,6 +103,7 @@ def deliver_inputs(url, token, deadline):
             headers={
                 "Authorization": "Bearer " + token,
                 "Content-Type": "application/octet-stream",
+                "User-Agent": "flashattentionanycard-actions/0.1",
             },
         )
         while time.time() < deadline:
@@ -116,7 +117,8 @@ def deliver_inputs(url, token, deadline):
             except urllib.error.HTTPError as exc:
                 status = exc.code
                 exc.close()
-                if status not in {408, 429, 502, 503, 504}:
+                # The proxy may report 404 before the new container/port is ready.
+                if status not in {404, 408, 429, 502, 503, 504}:
                     raise RuntimeError("Worker rejected transfer input") from None
             except (urllib.error.URLError, TimeoutError, ConnectionError):
                 pass  # Retry only an idempotent upload, never Pod creation or computation.
