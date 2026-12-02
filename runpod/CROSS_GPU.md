@@ -1,9 +1,11 @@
-# Cross-architecture pilot preparation and evidence verification
+# Cross-architecture pilot preparation, execution and evidence verification
 
-Updated **2026-12-02 SGT**. The CPU preparation/verification layer is implemented;
-**no target GPU experiment has run**. This slice reuses the accepted RTX 4090 source
-archive from [PILOT_ACCEPTANCE.md](PILOT_ACCEPTANCE.md). It does not reopen that
-completed one-off authorization or provide a paid launch entrypoint.
+Updated **2026-12-03 SGT**. Source preparation and the evidence checker are merged;
+the bounded controller and independent acceptance workflow are now implemented.
+**No target GPU experiment has run.** The proposed execution authorization remains
+closed (`TRANSFER.closed=True`, `expires=0`), including when a dispatch requests payment.
+This slice reuses the accepted RTX 4090 source archive from
+[PILOT_ACCEPTANCE.md](PILOT_ACCEPTANCE.md); it does not reopen its completed authorization.
 
 ## Fixed comparison
 
@@ -22,8 +24,9 @@ completed one-off authorization or provide a paid launch entrypoint.
 
 This is an **Ada-source** experiment. It does not constitute the originally proposed
 3090/Ampere → 5090/Blackwell validation. Preparing another source requires a newly
-reviewed source acceptance record and scope. The target choice below is a planning
-example; capacity, price, driver compatibility and actual hardware remain unverified.
+reviewed source acceptance record and scope. The generic CPU planner accepts a declared
+target; the paid controller fixes **RTX 5090 / capability 12.0**, without model fallback.
+Capacity, price, driver compatibility and actual hardware remain unverified.
 
 Parameters are enqueued and recompiled/validated/measured on the target. Source
 latencies never become target observations. If target legality leaves fewer than
@@ -136,6 +139,56 @@ The returned status is **`artifact_evidence_verified`**, with
 `paid_execution_accepted: false`. This intentionally does not certify provider
 billing or Pod cleanup. Both remain necessary for end-to-end paid acceptance.
 
+## Bounded controller and independent acceptance
+
+The manual workflow `runpod-gpu-transfer.yml` uses the same serialized paid-experiment
+concurrency group as smoke/pilot. Read-only dispatches retrieve the accepted source,
+verify its hash and full contents, and check current 5090 capacity, CUDA admission
+floor 12.8, quote and account headroom. They do not create a Pod or consume an attempt.
+Missing/expired source artifacts fail closed before provider access; restore exactly
+the accepted bytes through a reviewed workflow change rather than rerunning the source.
+
+The workflow currently retrieves original artifact **15307783989**, named
+`runpod-gpu-pilot-46254063829-1`, from run **46254063829**. Its retention expires
+2026-12-29. The inner archive is independently pinned to the committed acceptance record.
+
+After a separately reviewed execution activation, the controller enforces manual main,
+exact current SHA, first attempt, finite expiry and a durable one-off marker. A fresh
+quote regenerates the deterministic contract and must agree with the cumulative paid
+ledger. The controller records create intent before its only `POST /pods`, verifies
+ownership/model/region/rate, then sends the original source archive and contract through
+the authenticated Pod proxy. Uploads have exact sizes and SHA-256 pins, no redirects,
+bounded extraction and idempotent retries. Upload time is inside the 120-minute work
+deadline; the final 180 seconds are reserved for result retrieval/verification.
+
+The Pod receives only an ephemeral result token and nonsecret evidence bindings.
+RunPod/GitHub account credentials stay on Actions. Both current worker modules are
+injected into the existing immutable image; workload/image pins are unchanged. Before
+launching, the worker probes the actual GPU and verifies source receipts, target legality
+and the contract's candidate sources. An exclusive attempt marker prevents a container
+restart from rerunning the experiment. The target uses the `faac-pilot` archive root.
+
+The original controller retrieves `transfer.tar.gz`, independently rechecks all source,
+warm-queue, study, test and confirmation evidence, and records only
+**`artifact_verified_cleanup_pending`**. Its `finally` path and final workflow step
+reconcile/delete the exact owned temporary Pod, including an unknown create outcome.
+
+`runpod-transfer-cleanup.yml` runs independently after completion/cancellation/failure
+of a same-repository manual main run. It checks out that run's exact controller revision
+and cleans up **before** installing verifier dependencies or downloading artifacts.
+Only after fresh repeated absence does it reverify the original source/target archives,
+contract, allocation, worker bindings and original cleanup. It recomputes cumulative
+GPU + ephemeral-disk cost from original create intent through independent absence,
+including the $0.80 / 1,530-second prior reserve. Both $10 and 500-minute caps must pass.
+Only then is `transfer-acceptance.json` marked **`accepted`**. Failed/missing evidence
+cannot leave an earlier accepted receipt. A preflight-only or incomplete run can receive
+cleanup evidence without being labeled a successful paid experiment.
+
+Cost remains a conservative estimate, not a provider invoice or hard provider spending
+cap. Delayed/failed deletion can overrun; the independent reconciler is retained even
+when experiment verification fails. Confirmation of absence cannot reconstruct billing
+without the original intent, so that record is mandatory for final acceptance.
+
 ## Validation evidence and next slice
 
 [Preparation check](evidence/cross-gpu-preparation-20261202.json) records the actual
@@ -146,6 +199,17 @@ budgets, target legality, failures/pruning, negative transfer and output preserv
 The original 12-study cold verifier remains strict and its accepted archive still
 passes unchanged.
 
-Next: connect this contract and checker to bounded source delivery, target worker,
-paid admission, result retrieval and independent cleanup. Then prepare a concrete
-execution proposal; only real target GPU evidence can establish transfer acceptance.
+Controller tests use synthetic source/target archives, an actual local HTTP upload
+receiver, mocked provider transport and the real archive verifier/cleanup/finalizer.
+They cover wrong tokens/hashes/sizes, target mismatch, unsafe extraction, unavailable
+5090 capacity, cancellation/unknown create, stale cleanup, receipt substitution and
+cumulative budget overruns. They do not establish actual CUDA compatibility or transfer
+performance. The original source still reconstructs the same preparation contract hash
+`67d1c7fd3268b47a93b77c4c24dcebac6e8d54252002a06d6bcd043d39557e97`
+at the hypothetical $1.50/hour rate.
+
+Next: review and merge this controller, then approve a concrete one-off execution scope
+(fixed source/5090 target, $10 and 500 minutes cumulatively, no automatic retry), activate
+its policy with a finite cutoff and run fresh preflight. Only a real target run and
+independent accepted receipt can establish cross-GPU acceptance; a positive speedup
+is not required and negative transfer must be reported.

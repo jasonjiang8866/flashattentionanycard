@@ -8,7 +8,7 @@
 
 ## 项目进度
 
-更新于 **2026-12-02（新加坡时间）**。**RTX 4090 大 shape pilot 已于 2026-11-29 验收通过**：
+更新于 **2026-12-03（新加坡时间）**。**RTX 4090 大 shape pilot 已于 2026-11-29 验收通过**：
 25 项 GPU 测试通过、零跳过，12 项搜索 study 完成 **216 次尝试**；12 个冻结赢家各完成
 6 次独立 candidate/PyTorch 配对复测，共 **72 个配对 worker**。
 
@@ -18,7 +18,8 @@
 | M1：PyTorch 基线与独立复测 | 同型号 GPU 验收通过；25 项 GPU 测试、18 项 study、108 个配对 worker | [M1 验收](runpod/M1_ACCEPTANCE.md) |
 | 单卡大 shape pilot | RTX 4090 验收通过；FP16 GEMM 2048³、RMSNorm 4096×4096，两个搜索 seed | [Pilot 运行](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46254063829)、[独立清理](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46256159141) |
 | 证据入库与 CPU 诊断 | 验收、来源和预算记录已入库；从固定哈希归档重建确定性诊断 | [验收与复现](runpod/PILOT_ACCEPTANCE.md)、[诊断报告](runpod/evidence/pilot-20261129-diagnostics.md) |
-| 跨卡准备与验证 | CPU 源端准备及 16-study cold/warm 验证层已实现；付费控制器接入与目标 GPU 运行待开展 | [跨卡实验约定](runpod/CROSS_GPU.md) |
+| 跨卡准备与验证 | 源端准备及 16-study cold/warm 验证层已随 #19 合并；诊断随 #18 合并 | [跨卡实验约定](runpod/CROSS_GPU.md) |
+| 跨卡执行控制器 | 源归档上传、固定 RTX 5090 目标、预算控制、独立清理与验收已实现；执行授权保持关闭，真实目标卡运行待开展 | [执行与验收](runpod/CROSS_GPU.md#bounded-controller-and-independent-acceptance) |
 
 相对 PyTorch，RMSNorm 配对加速比中位数为 **1.270–1.278×**，GEMM 为 **0.889–1.012×**，
 其中 Random seed 0 和 Grid seed 1 退步。216 次尝试均完成，**23 次属于重复配置的独立重测**，

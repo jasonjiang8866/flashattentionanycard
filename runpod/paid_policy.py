@@ -1,6 +1,6 @@
 """Immutable limits for a single reviewed paid experiment; no runtime overrides."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -45,5 +45,16 @@ PILOT = PaidPolicy(
     transfer_seconds=180,
     min_work_seconds=30 * 60,
     reconciled_markers=(("46254063829", 15306953689),),
+    closed=True,
+)
+
+# Prepared scope, NOT a renewed grant. A reviewed activation must record the user's
+# execution approval and a finite cutoff before changing closed/expires.
+TRANSFER = replace(
+    PILOT,
+    suite="transfer",
+    authorization="faac-transfer-20261203-usd10-500m",
+    expires=0,
+    reconciled_markers=(),
     closed=True,
 )
