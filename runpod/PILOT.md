@@ -11,6 +11,11 @@
 已完成的 US$10 / 500 分钟单次授权关闭；以下手动命令是未来实验方案，不构成新的付费启动。
 此前 MIG 小型 smoke 见 [M1 验收记录](M1_ACCEPTANCE.md)。
 
+2026-12-02 SGT：新增 [跨架构准备与证据验证层](CROSS_GPU.md)，可复用已验收的
+4090 源归档、冻结 seed=0/top-3，并验证目标 16-study cold/warm 归档。
+当前先覆盖 Ada 源端的可复用路线；3090/Ampere 源端需另有验收证据。
+付费控制器接入和真实目标 GPU 运行仍待开展。
+
 ## 固定协议与候选预算
 
 | Workload | Shape / dtype | 搜索空间 | 每方法、每 seed 的 attempts | TPE startup |

@@ -18,10 +18,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @contextmanager
-def verified_archive(archive, *, suite="smoke", expected_gpu=None):
-    """Yield a temporary result directory only after every acceptance gate passes."""
+def _verified_archive(archive, *, suite="smoke", expected_gpu=None, transfer_sources=None):
+    """Shared structural gates; transfer callers must additionally verify warm provenance."""
     if suite not in {"smoke", "pilot"}:
         raise ValueError("Unsupported paid suite")
+    if transfer_sources is not None and (suite != "pilot" or not transfer_sources):
+        raise ValueError("Transfer verification requires pilot source bindings")
     archive_root = "faac-" + suite
     with tempfile.TemporaryDirectory() as temporary:
         destination = Path(temporary)
@@ -60,7 +62,7 @@ def verified_archive(archive, *, suite="smoke", expected_gpu=None):
         if not actual or actual != checksums:
             raise RuntimeError("Result member checksum mismatch")
         config = load_config(suite)
-        plan = make_plan(config)
+        plan = make_plan(config, with_transfer=transfer_sources is not None)
         if json.loads((output / "plan.json").read_text()) != plan:
             raise RuntimeError("Unexpected study plan")
         state = json.loads((output / "status.json").read_text())
@@ -82,7 +84,7 @@ def verified_archive(archive, *, suite="smoke", expected_gpu=None):
         if (
             manifest.get("source_revision") != SOURCE
             or manifest.get("config") != config
-            or manifest.get("sources") != {}
+            or manifest.get("sources") != (transfer_sources if transfer_sources is not None else {})
             or manifest.get("code_fingerprint") != fingerprint.hexdigest()
             or manifest.get("runner_hash")
             != hashlib.sha256((ROOT / "runpod/launch.py").read_bytes()).hexdigest()
@@ -104,7 +106,7 @@ def verified_archive(archive, *, suite="smoke", expected_gpu=None):
                 "workload": w.signature(),
                 "hardware": manifest["hardware"],
                 "search_space": space,
-                "method": item["label"],
+                "method": "tpe" if item["label"] == "tpe_warm" else item["label"],
                 "seed": item["seed"],
                 "budget": min(case["trials"], grid_size(space)),
                 "measurement": asdict(Measurement(**config["measurement"])),
@@ -131,6 +133,13 @@ def verified_archive(archive, *, suite="smoke", expected_gpu=None):
                 if not files or any(not p.stat().st_size for p in files):
                     raise RuntimeError("Missing report")
         yield output, confirmation_counts
+
+
+@contextmanager
+def verified_archive(archive, *, suite="smoke", expected_gpu=None):
+    """Cold-only public gate; a transfer archive cannot satisfy paid cold acceptance."""
+    with _verified_archive(archive, suite=suite, expected_gpu=expected_gpu) as result:
+        yield result
 
 
 def verify_archive(archive, *, suite="smoke", expected_gpu=None):

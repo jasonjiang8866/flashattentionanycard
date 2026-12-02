@@ -10,6 +10,10 @@
 [验收记录与 CPU 诊断复现](PILOT_ACCEPTANCE.md)保留两项 GEMM 退步结果及全部原始基线统计。
 本次单次付费 pilot 已结清并关闭，旧 smoke 窗口保持过期；跨卡 cold/warm 验收仍待开展。
 
+**2026-12-02 SGT：**[跨架构准备与验证工具](CROSS_GPU.md)已实现，可在 CPU 上验证
+已验收的源归档、生成固定 cold/warm 约定并核实目标 16 项 study、288 次尝试、96 个配对 worker。
+目标 GPU 尚未运行；付费控制器接入及清理验收仍待下一步。
+
 ## 1. 最快入口：在现有 RunPod GPU Pod 中执行
 
 选择 Linux x86_64、NVIDIA Ampere 或更新 GPU，使用能够打开终端的 RunPod PyTorch 模板。

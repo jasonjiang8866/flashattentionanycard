@@ -60,6 +60,8 @@ class WorkerCommandTests(unittest.TestCase):
 class ArchiveTests(unittest.TestCase):
     suite = "smoke"
     hardware_name = "SYNTHETIC-CPU-TEST-ONLY"
+    hardware_data = None
+    with_transfer = False
 
     def verify(self, archive, **kwargs):
         return verify_archive(archive, suite=self.suite, **kwargs)
@@ -74,8 +76,12 @@ class ArchiveTests(unittest.TestCase):
         self.output = Path(self.tmp.name) / ("faac-" + self.suite)
         self.output.mkdir()
         self.config = load_config(self.suite)
-        self.plan = make_plan(self.config)
-        hardware = {"uuid": "SYNTHETIC-CPU-TEST-ONLY", "device": 0, "name": self.hardware_name}
+        self.plan = make_plan(self.config, with_transfer=self.with_transfer)
+        hardware = self.hardware_data or {
+            "uuid": "SYNTHETIC-CPU-TEST-ONLY",
+            "device": 0,
+            "name": self.hardware_name,
+        }
         versions = {"torch": "2.9.0+cu128", "triton": "3.5.0"}
         manifest = {
             "source_revision": SOURCE,
@@ -127,7 +133,7 @@ class ArchiveTests(unittest.TestCase):
                     "hardware": hardware,
                     "search_space": space,
                     "measurement": asdict(measurement),
-                    "method": item["label"],
+                    "method": "tpe" if item["label"] == "tpe_warm" else item["label"],
                     "seed": item["seed"],
                     "budget": item["case"]["trials"],
                     "code_fingerprint": code_fingerprint(),
