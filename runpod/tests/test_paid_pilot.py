@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import math
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -92,7 +93,7 @@ class PilotControllerTests(unittest.TestCase):
             self.assertLessEqual(q["planned_total_seconds"], 500 * 60)
             self.assertLessEqual(q["planned_total_usd"], 9)
             self.assertAlmostEqual(
-                q["planned_total_usd"], 0.41 + (rate + c.DISK_HOURLY) * 7800 / 3600
+                q["planned_total_usd"], PILOT.prior_usd + (rate + c.DISK_HOURLY) * 7800 / 3600
             )
         for rate in (float("nan"), float("inf"), 0, -1, True, 1.51):
             with self.assertRaises(ValueError):
@@ -114,6 +115,7 @@ class PilotControllerTests(unittest.TestCase):
             c.main()
         api.assert_not_called()
         plan = json.loads(output.getvalue())
+        self.assertTrue(plan["authorization_closed"])
         self.assertEqual(
             (plan["studies"], plan["search_attempts"], plan["paired_workers"]), (12, 216, 72)
         )
@@ -129,6 +131,7 @@ class PilotControllerTests(unittest.TestCase):
             ([own], 0, False),
         ):
             with (
+                patch.object(c, "PILOT", replace(PILOT, closed=False)),
                 patch.object(c, "git", return_value="a" * 40),
                 patch.object(c.time, "time", return_value=PILOT.expires + offset),
                 patch.object(
@@ -150,6 +153,42 @@ class PilotControllerTests(unittest.TestCase):
         ):
             c.authorization_guard(suite="smoke")
         network.assert_not_called()
+
+    def test_accepted_pilot_is_closed_even_without_retained_marker(self):
+        for require_marker in (False, True):
+            with (
+                patch.object(c, "request") as network,
+                patch.object(c, "identity") as identity,
+                self.assertRaisesRegex(RuntimeError, "closed after acceptance"),
+            ):
+                c.authorization_guard(suite="pilot", require_marker=require_marker)
+            network.assert_not_called()
+            identity.assert_not_called()
+
+    def test_reconciled_policy_covers_original_intent_to_independent_absence(self):
+        record = json.loads(
+            (Path(__file__).parents[1] / "evidence/pilot-20261129-record.json").read_text()
+        )
+        intent = record["original"]["provision"]
+        elapsed = record["independent_recovery"]["checked_epoch"] - intent["started_epoch"]
+        cost = intent["cost"]
+        cumulative = (
+            cost["prior_spend_reserve_usd"]
+            + elapsed * (cost["gpu_hourly_usd"] + cost["disk_hourly_usd"]) / 3600
+        )
+        self.assertEqual(PILOT.prior_seconds, math.ceil(elapsed))
+        self.assertEqual(PILOT.prior_usd, math.ceil(cumulative * 100) / 100)
+        self.assertEqual(PILOT.authorization, record["authorization"])
+        self.assertTrue(PILOT.closed and record["authorization_closed"])
+        self.assertEqual(
+            PILOT.reconciled_markers,
+            (
+                (
+                    record["marker_run_id"],
+                    record["artifacts"]["marker"]["id"],
+                ),
+            ),
+        )
 
     def test_4090_preferred_with_explicit_capacity_fallback(self):
         api = Mock()

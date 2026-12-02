@@ -1,0 +1,252 @@
+{
+  "accepted_date_sgt": "2026-11-29",
+  "archive": {
+    "file": "pilot.tar.gz",
+    "sha256": "d35d497853fb6673f783adffbfeec0a650004a1fa20ff09ed82b56e68cb96a24",
+    "size_bytes": 1046889
+  },
+  "artifact_retention": {
+    "marker_expires_utc": "2027-02-27",
+    "note": "GitHub artifact retention is finite. Keep downloaded original ZIPs and the inner archive with pinned hashes for future reconstruction.",
+    "result_and_recovery_expire_utc": "2026-12-29"
+  },
+  "artifacts": {
+    "marker": {
+      "id": 15306953689,
+      "run_id": 46254063829,
+      "sha256": "800f6830f89a7e9ae07cb56bd9fca5dbd2d0a34875b7a37630c8c6dd766806db",
+      "size_bytes": 148,
+      "url": "https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46254063829/artifacts/15306953689"
+    },
+    "recovery": {
+      "id": 15307689379,
+      "run_id": 46256159141,
+      "sha256": "6ede020e9ef0de85c50e3bc9bf8d996beaf58720080ef39d9e0d071faf4490c4",
+      "size_bytes": 304,
+      "url": "https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46256159141/artifacts/15307689379"
+    },
+    "result": {
+      "id": 15307783989,
+      "run_id": 46254063829,
+      "sha256": "19094d3f1a336a7fce1be01ee122c7ee7834ff23f3f7b83b795421dbc730667a",
+      "size_bytes": 1042230,
+      "url": "https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46254063829/artifacts/15307783989"
+    }
+  },
+  "authorization": "faac-pilot-20261128-usd10-500m",
+  "authorization_closed": true,
+  "baseline_summary_sha256": "2313cadce893bc05444e0e790864f33bd61998a26f2b369ed2b85c931717c192",
+  "controller_revision": "9a1b65cf7824971f50392d3fb01659eeac449792",
+  "image": "ghcr.io/jasonjiang8866/flashattentionanycard-runpod@sha256:972e5e3fbfbc80fde96cbfadfd117e5501fa81d6ce4899295dc8122af632f37d",
+  "independent_recovery": {
+    "checked_epoch": 1795950824.0664847,
+    "consecutive_absent_checks": 3,
+    "cost": "unverified_no_local_intent",
+    "creation_confirmed": false,
+    "name": "faac-pilot-20261128-usd10-500m-46254063829",
+    "status": "verified_absent"
+  },
+  "marker_run_id": "46254063829",
+  "original": {
+    "acceptance": {
+      "archive_verified": true,
+      "confirmations": 12,
+      "paired_workers": 72,
+      "search_attempts": 216,
+      "status": "accepted",
+      "studies": 12,
+      "suite": "pilot"
+    },
+    "allocation": {
+      "data_center": "EUR-NO-1",
+      "gpu": "NVIDIA GeForce RTX 4090",
+      "id": "9ij61uu3imkgva",
+      "observed_hourly_usd": 0.89
+    },
+    "cleanup": {
+      "checked_epoch": 1795950790.7606382,
+      "consecutive_absent_checks": 3,
+      "cost_basis": "conservative_intent_to_absence_estimate_not_invoice",
+      "creation_confirmed": true,
+      "elapsed_billing_bound_s": 1495.930417060852,
+      "estimated_total_usd": 0.7823006719179885,
+      "name": "faac-pilot-20261128-usd10-500m-46254063829",
+      "persistent_volumes_created": false,
+      "status": "verified_absent",
+      "within_budget": true,
+      "within_time": true
+    },
+    "manifest": {
+      "code_fingerprint": "cab94fa882a56ea5f56a214a5e21ad13016cd0ab7ba997ab814cc7fc8d517f89",
+      "config": {
+        "cases": [
+          {
+            "id": "gemm_fp16",
+            "profile": "full",
+            "startup_trials": 6,
+            "trials": 24,
+            "workload": {
+              "dtype": "fp16",
+              "k": 2048,
+              "kernel": "gemm",
+              "m": 2048,
+              "n": 2048
+            }
+          },
+          {
+            "id": "rmsnorm_fp16",
+            "profile": "full",
+            "startup_trials": 3,
+            "trials": 12,
+            "workload": {
+              "dtype": "fp16",
+              "kernel": "rmsnorm",
+              "m": 4096,
+              "n": 4096
+            }
+          }
+        ],
+        "measurement": {
+          "batch": 16,
+          "repeats": 15,
+          "validation_seeds": 2,
+          "warmup": 10
+        },
+        "schema_version": 1,
+        "seeds": [
+          0,
+          1
+        ],
+        "trial_timeout": 60
+      },
+      "confirmation_repetitions": 6,
+      "hardware": {
+        "capability": [
+          8,
+          9
+        ],
+        "device": 0,
+        "max_threads_per_block": 1024,
+        "name": "NVIDIA GeForce RTX 4090",
+        "shared_memory_per_block": 101376,
+        "sm_count": 128,
+        "total_memory": 23651745792,
+        "uuid": "e91039cf-c37d-8cd8-1065-63e796f1b8dd",
+        "warp_size": 32
+      },
+      "python": "3.12.16 (main, Nov  5 2026, 07:58:44) [GCC 12.2.0]",
+      "runner_hash": "d27902393142c37ddb1d8930f45a8736ce39a89a206d54a977e6cd93b1c46b5b",
+      "schema_version": 1,
+      "source_revision": "f979f1af25b5e9e4a3254ec2e195cf681c61e84d",
+      "sources": {},
+      "versions": {
+        "matplotlib": "3.10.7",
+        "optuna": "4.9.0",
+        "pandas": "2.3.3",
+        "seaborn": "0.13.2",
+        "torch": "2.9.0+cu128",
+        "triton": "3.5.0"
+      }
+    },
+    "provision": {
+      "cost": {
+        "approved_seconds": 30000,
+        "approved_usd": 10,
+        "cleanup_seconds": 600,
+        "disk_hourly_usd": 0.005952380952380952,
+        "gpu_hourly_usd": 0.89,
+        "note": "Estimate, not a provider-enforced spending cap; deletion failure can overrun.",
+        "planned_total_seconds": 7800,
+        "planned_total_usd": 2.351230158730159,
+        "pricing_source": "https://docs.runpod.io/pods/pricing",
+        "prior_seconds": 0,
+        "prior_spend_reserve_usd": 0.41,
+        "storage_gb": 40,
+        "transfer_seconds": 180,
+        "transfer_usd": 0,
+        "unallocated_reserve_usd": 7.648769841269841,
+        "work_seconds": 7200
+      },
+      "deadline_epoch": 1795956494.830224,
+      "name": "faac-pilot-20261128-usd10-500m-46254063829",
+      "pod_id": "9ij61uu3imkgva",
+      "run_id": "46254063829",
+      "started_epoch": 1795949294.830224
+    },
+    "result": {
+      "archive": {
+        "sha256": "d35d497853fb6673f783adffbfeec0a650004a1fa20ff09ed82b56e68cb96a24",
+        "size": 1046889
+      },
+      "config_sha256": "1464920be169feb43462d71b00c18da01dbf808d9a791edd150836687decbff2",
+      "confirmations": 12,
+      "controller_sha": "9a1b65cf7824971f50392d3fb01659eeac449792",
+      "gpu_tests": 25,
+      "hardware": {
+        "capability": [
+          8,
+          9
+        ],
+        "device": 0,
+        "max_threads_per_block": 1024,
+        "name": "NVIDIA GeForce RTX 4090",
+        "shared_memory_per_block": 101376,
+        "sm_count": 128,
+        "total_memory": 23651745792,
+        "uuid": "e91039cf-c37d-8cd8-1065-63e796f1b8dd",
+        "warp_size": 32
+      },
+      "paired_workers": 72,
+      "source_sha": "f979f1af25b5e9e4a3254ec2e195cf681c61e84d",
+      "status": "accepted",
+      "studies": 12,
+      "suite_status": {
+        "completed_confirmations": 12,
+        "completed_studies": 12,
+        "gpu_test_count": 25,
+        "phase": "complete",
+        "status": "complete"
+      },
+      "timing": {
+        "schema_version": 1,
+        "scope": "Includes bundle creation; excludes idle time between resumes and this final timing-file write. SIGKILL/power loss may omit a session.",
+        "sessions": [
+          {
+            "elapsed_s": 1082.0095698079094,
+            "finished_at": "2026-11-29T11:12:12.750817+00:00",
+            "resume": false,
+            "started_at": "2026-11-29T10:54:10.741289+00:00",
+            "status": "complete"
+          }
+        ],
+        "total_active_wall_s": 1082.0095698079094
+      },
+      "versions": {
+        "matplotlib": "3.10.7",
+        "optuna": "4.9.0",
+        "pandas": "2.3.3",
+        "seaborn": "0.13.2",
+        "torch": "2.9.0+cu128",
+        "triton": "3.5.0"
+      }
+    }
+  },
+  "reconciled_date_sgt": "2026-11-30",
+  "reconciliation": {
+    "approved_seconds": 30000,
+    "approved_usd": 10,
+    "basis": "conservative_create_intent_to_independent_absence_estimate_not_invoice",
+    "cumulative_estimate_usd": 0.7905896857695447,
+    "elapsed_billing_bound_s": 1529.2362606525421,
+    "incremental_usd": 0.3805896857695447,
+    "note": "Remaining allowance is accounting headroom, not permission to repeat the completed one-off experiment. Recovery creation_confirmed=false means no local intent on the independent runner; original provision confirms creation.",
+    "remaining_accounted_seconds": 28470,
+    "remaining_accounted_usd": 9.2,
+    "reserved_cumulative_usd": 0.8,
+    "reserved_pilot_seconds": 1530
+  },
+  "recovery_run_url": "https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46256159141",
+  "run_url": "https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46254063829",
+  "schema_version": 1,
+  "status": "accepted"
+}

@@ -4,11 +4,11 @@
 受预算约束的 M1 手动 Actions 创建/清理与验收入口见 [M1_ACCEPTANCE.md](M1_ACCEPTANCE.md)，
 历史 M0 记录见 [GPU_SMOKE.md](GPU_SMOKE.md)，测量协议见 [MEASUREMENT.md](MEASUREMENT.md)。
 
-**最新进度（2026-11-27 SGT）：M1 已于 2026-11-17 SGT 在 PRO 6000 Blackwell MIG 24GB 验收通过。**
-25 项 GPU 测试零跳过，18 项 study 和 108 个配对 worker 的产物已独立复验；临时 Pod 独立清理确认完成。
-累计费用预留估算为 $0.41，原执行窗口已于 2026-11-23 08:00 SGT 到期。
-[单卡大 shape pilot](PILOT_ACCEPTANCE.md)的预算控制、独立验收及手动工作流已实现；
-使用新的 US$10 / 500 分钟授权，首轮最多 120 分钟工作 + 10 分钟清理；尚未运行 GPU pilot。
+**最新进度（2026-11-30 SGT）：RTX 4090 单卡大 shape pilot 已于 2026-11-29 验收通过。**
+25 项 GPU 测试零跳过，12 项 study、216 次搜索、72 个配对 worker 已从原始归档独立复验；
+临时 Pod 已独立确认不存在。累计费用预留为 **$0.80**，本轮保守计时 **1,530 秒**。
+[验收记录与 CPU 诊断复现](PILOT_ACCEPTANCE.md)保留两项 GEMM 退步结果及全部原始基线统计。
+本次单次付费 pilot 已结清并关闭，旧 smoke 窗口保持过期；跨卡 cold/warm 验收仍待开展。
 
 ## 1. 最快入口：在现有 RunPod GPU Pod 中执行
 
@@ -206,7 +206,8 @@ ghcr.io/jasonjiang8866/flashattentionanycard-runpod@sha256:972e5e3fbfbc80fde96cb
 ```
 
 M0 的旧镜像、19 项 GPU 测试及清理记录保留在 [GPU_SMOKE.md](GPU_SMOKE.md)。
-本版新增 PyTorch 基线及独立复测，保留原有 pilot；依赖版本不变。
+本版包含 PyTorch 基线、独立复测及 pilot；已通过 MIG 小型 smoke 和 RTX 4090 大 shape pilot。
+[验收与诊断](PILOT_ACCEPTANCE.md)使用同一固定镜像；依赖版本不变。
 镜像内配置位于 `/opt/bo-kernel-tuner/runpod/configs/pilot.json`。
 
 仅验证计划时，显式覆盖默认 CMD，不传 `--gpus`，不挂载真实结果目录：

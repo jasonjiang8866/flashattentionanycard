@@ -8,29 +8,34 @@ It targets Linux + NVIDIA CUDA with compute capability 8.0 or newer, including A
 
 ## Project progress
 
-Updated **2026-11-28 (SGT)**. **M1 passed real-GPU smoke acceptance on 2026-11-17 (SGT)**:
-25 GPU tests passed with zero skips, 18 search studies completed, and all 18 frozen winners
-completed six independent candidate/PyTorch pairs each (**108 paired workers**).
+Updated **2026-11-30 (SGT)**. The **RTX 4090 large-shape pilot passed on 2026-11-29 (SGT)**:
+25 GPU tests passed without skips, 12 search studies completed **216 attempts**, and all
+12 frozen winners completed six independent candidate/PyTorch pairs (**72 paired workers**).
 
 | Milestone | Verified status | Evidence / next deliverable |
 |---|---|---|
 | M0: execution pipeline | Accepted on PRO 6000 Blackwell MIG 24GB; 19 GPU tests, 18 studies, 36 attempts | [M0 run](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/43743010737) |
-| M1: PyTorch baselines and independent confirmation | Accepted on the same GPU model; downloaded archive and sample-derived summaries independently verified | [M1 run](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/43917307722), [independent cleanup](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/43920030853) |
-| Next: larger-shape pilot | Single-GPU budget controller and independent verifier implemented; GPU pilot not run | [Bounded pilot acceptance](runpod/PILOT_ACCEPTANCE.md), [pilot protocol](runpod/PILOT.md) |
+| M1: PyTorch baselines and independent confirmation | Accepted on the same GPU model; 25 GPU tests, 18 studies, 108 paired workers | [M1 acceptance](runpod/M1_ACCEPTANCE.md) |
+| Single-GPU large-shape pilot | Accepted on RTX 4090; FP16 GEMM 2048³ and RMSNorm 4096×4096, two search seeds | [Pilot run](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46254063829), [independent cleanup](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46256159141) |
+| Evidence and CPU diagnostics | Acceptance/provenance/budget records committed; deterministic diagnostics rebuilt from the hash-pinned archive | [Acceptance and reproduction](runpod/PILOT_ACCEPTANCE.md), [diagnostic report](runpod/evidence/pilot-20261129-diagnostics.md) |
+| Next: matched cross-GPU study | Protocol/controller development pending; 3090/5090 cold/warm validation not run | [Exploratory protocol](runpod/PILOT.md) |
 
-The M1 temporary Pod was deleted and independently confirmed absent. Its conservative
-incremental GPU + temporary-disk estimate is **$0.18**, bringing the cumulative reserved
-estimate to **$0.41**; these are estimates, not provider invoices. The controller's existing
-smoke execution window expired on **2026-11-23 08:00 SGT**. The separately scoped pilot now has
-a **US$10 / 500-minute** allowance, with a first-attempt limit of 120 minutes work + 10 minutes
-cleanup, a 4090 preference, and a retained marker that blocks unreconciled retries. See its
-[launch window, budget accounting and acceptance gates](runpod/PILOT_ACCEPTANCE.md).
+RMSNorm's paired median speedups versus PyTorch were **1.270–1.278×**. GEMM ranged
+from **0.889–1.012×**, including regressions for Random seed 0 and Grid seed 1.
+All 216 attempts completed; **23 were repeated configurations**, independently remeasured
+under the existing protocol. The report retains all methods, seeds and misses, and separates
+search best from held-out confirmation. These two-seed, single-session observations do not
+establish TPE superiority, transfer benefits or production performance.
 
-This acceptance covers small synthetic workloads on one device/session. It does not establish
-cross-GPU portability, TPE superiority, transfer benefits, or production-scale speedups.
-GEMM FP16 was slower than its PyTorch baseline in this smoke; all cases, including regressions,
-remain in the [acceptance record](runpod/M1_ACCEPTANCE.md).
-See the [M1 measurement protocol](runpod/MEASUREMENT.md) for frozen winners, held-out input seeds,
+The pilot Pod was deleted and independently confirmed absent. Its conservative incremental
+GPU + ephemeral-disk estimate is **$0.380590**; including the previous $0.41 reserve gives
+**$0.790590**, rounded up to a **$0.80 cumulative reserve**. The intent-to-independent-absence
+interval is **25.49 minutes**, charged as **1,530 seconds** against the US$10 / 500-minute
+pilot allowance. These are estimates, not provider invoices. The accepted one-off pilot is
+**closed against further paid launches**; remaining accounting headroom does not reopen it.
+The old smoke window also remains expired. See [records and budget accounting](runpod/PILOT_ACCEPTANCE.md).
+
+See the [measurement protocol](runpod/MEASUREMENT.md) for frozen winners, held-out input seeds,
 alternating execution order, raw samples and statistical limitations.
 
 ## One-command RunPod experiments
