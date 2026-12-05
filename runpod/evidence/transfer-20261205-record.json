@@ -1,0 +1,398 @@
+{
+  "accepted_date_sgt": "2026-12-05",
+  "artifacts": {
+    "marker": {
+      "expires_utc": "2027-03-05T07:58:01Z",
+      "id": 15923096632,
+      "run_id": 47496660836,
+      "sha256": "1efeeef011c8496c3901e7e7b7c879218d354c79c7a834a27b362c0e3cb35027",
+      "size_bytes": 148,
+      "url": "https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/47496660836/artifacts/15923096632"
+    },
+    "recovery": {
+      "expires_utc": "2027-01-04T08:23:56Z",
+      "id": 15923362268,
+      "run_id": 47498826912,
+      "sha256": "c44e44966240d996448acdf53486cb1910b43934f8dda640c88bbaa8c32eb9e9",
+      "size_bytes": 2617,
+      "url": "https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/47498826912/artifacts/15923362268"
+    },
+    "result": {
+      "expires_utc": "2027-01-04T08:23:06Z",
+      "id": 15923537790,
+      "run_id": 47496660836,
+      "sha256": "7180e15a2bd65724911b2882397fd6985ece8003a3c84f9250708dc006bf807b",
+      "size_bytes": 2335210,
+      "url": "https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/47496660836/artifacts/15923537790"
+    }
+  },
+  "authorization": "faac-transfer-20261203-usd10-500m",
+  "authorization_closed": true,
+  "baseline_summary_sha256": "1ac3ff3089e0d670fb00683f07d6f962facce8107ac5df31e93ddd57ad559ebc",
+  "controller_revision": "1f9e3d129371f42eba2d0cb27ad29462dcbc692f",
+  "future_authorization_minimum_prior_reserve": {
+    "basis": "Rounded upward from the accepted cumulative estimate; no new authorization. Historical source/contract ledger remains unchanged.",
+    "seconds": 3027,
+    "usd": 1.39
+  },
+  "image": "ghcr.io/jasonjiang8866/flashattentionanycard-runpod@sha256:972e5e3fbfbc80fde96cbfadfd117e5501fa81d6ce4899295dc8122af632f37d",
+  "independent_acceptance": {
+    "authorization": "faac-transfer-20261203-usd10-500m",
+    "budget_plan": {
+      "basis": "hypothetical_quote_not_live_price_or_new_authorization",
+      "note": "Includes the source and prior project reserve; no automatic retry. A future paid controller must enforce fresh quote, authorization, deadlines and independent cleanup.",
+      "project_cumulative_estimate": {
+        "approved_seconds": 30000,
+        "approved_usd": 10,
+        "cleanup_seconds": 600,
+        "disk_hourly_usd": 0.005952380952380952,
+        "gpu_hourly_usd": 1.39,
+        "note": "Estimate, not a provider-enforced spending cap; deletion failure can overrun.",
+        "planned_total_seconds": 9330,
+        "planned_total_usd": 3.8245634920634917,
+        "pricing_source": "https://docs.runpod.io/pods/pricing",
+        "prior_seconds": 1530,
+        "prior_spend_reserve_usd": 0.8,
+        "storage_gb": 40,
+        "transfer_seconds": 180,
+        "transfer_usd": 0,
+        "unallocated_reserve_usd": 6.1754365079365074,
+        "work_seconds": 7200
+      },
+      "source_rerun_included": false,
+      "source_reused": true,
+      "target_incremental_estimate_usd": 3.024563492063492
+    },
+    "comparisons": [
+      {
+        "case": "gemm_fp16",
+        "cold_confirmed_ms": 0.09590600058436394,
+        "cold_over_warm_confirmed_ratio": 0.9997081013392002,
+        "scope": "descriptive ratio of independent confirmation medians; not paired cold/warm CI",
+        "seed": 0,
+        "warm_confirmed_ms": 0.09593400359153748,
+        "warm_regressed": true
+      },
+      {
+        "case": "gemm_fp16",
+        "cold_confirmed_ms": 0.08631299808621407,
+        "cold_over_warm_confirmed_ratio": 0.914003405362029,
+        "scope": "descriptive ratio of independent confirmation medians; not paired cold/warm CI",
+        "seed": 1,
+        "warm_confirmed_ms": 0.09443400055170059,
+        "warm_regressed": true
+      },
+      {
+        "case": "rmsnorm_fp16",
+        "cold_confirmed_ms": 0.012918999884277582,
+        "cold_over_warm_confirmed_ratio": 0.9997678180125654,
+        "scope": "descriptive ratio of independent confirmation medians; not paired cold/warm CI",
+        "seed": 0,
+        "warm_confirmed_ms": 0.012922000139951706,
+        "warm_regressed": true
+      },
+      {
+        "case": "rmsnorm_fp16",
+        "cold_confirmed_ms": 0.012907999567687511,
+        "cold_over_warm_confirmed_ratio": 0.999690208288223,
+        "scope": "descriptive ratio of independent confirmation medians; not paired cold/warm CI",
+        "seed": 1,
+        "warm_confirmed_ms": 0.012911999598145485,
+        "warm_regressed": true
+      }
+    ],
+    "confirmations": 16,
+    "contract_sha256": "98905903c165a58538565f1b74a012bdc91adba4e1023ecc6919b21b127e0bad",
+    "controller_sha": "1f9e3d129371f42eba2d0cb27ad29462dcbc692f",
+    "enqueued_by_case": {
+      "gemm_fp16": 3,
+      "rmsnorm_fp16": 3
+    },
+    "independent_cleanup": {
+      "checked_epoch": 1796459028.5981889,
+      "consecutive_absent_checks": 3,
+      "cost": "unverified_no_local_intent",
+      "creation_confirmed": false,
+      "name": "faac-transfer-20261203-usd10-500m-47496660836",
+      "status": "verified_absent"
+    },
+    "interpretation": [
+      "Primary descriptive comparison: cold TPE / warm TPE frozen-winner confirmation median on the same target GPU, reported separately for each seed.",
+      "All four target methods receive identical attempt budgets; queued candidates, failures, pruning and duplicates consume attempts.",
+      "Source ranks only initialize target parameters; source latency observations are never imported.",
+      "Fewer than three legal distinct source candidates is allowed and recorded; zero is rejected.",
+      "Two target seeds and one source seed are exploratory; no cross-seed confidence interval or general transfer claim.",
+      "Source cost and wall time are reported separately and included in project accounting, not amortized away."
+    ],
+    "lifecycle_and_actual_cost": "cleanup_verified_cost_estimated_not_invoice",
+    "original_cleanup": {
+      "checked_epoch": 1796458986.7184947,
+      "consecutive_absent_checks": 3,
+      "cost_basis": "conservative_intent_to_absence_estimate_not_invoice",
+      "creation_confirmed": true,
+      "elapsed_billing_bound_s": 1454.859870672226,
+      "estimated_total_usd": 1.3641430834491575,
+      "name": "faac-transfer-20261203-usd10-500m-47496660836",
+      "persistent_volumes_created": false,
+      "status": "verified_absent",
+      "within_budget": true,
+      "within_time": true
+    },
+    "paid_execution_accepted": true,
+    "paired_workers": 96,
+    "reconciliation": {
+      "basis": "intent_to_independent_absence_including_gpu_and_ephemeral_disk_not_invoice",
+      "elapsed_billing_bound_s": 1496.7395622730255,
+      "prior_spend_reserve_usd": 0.8,
+      "project_estimated_total_usd": 1.3803825432279595,
+      "project_seconds": 3026.7395622730255,
+      "target_incremental_estimate_usd": 0.5803825432279595,
+      "within_budget": true,
+      "within_time": true
+    },
+    "run_id": "47496660836",
+    "schema_version": 1,
+    "search_attempts": 288,
+    "source_archive_sha256": "d35d497853fb6673f783adffbfeec0a650004a1fa20ff09ed82b56e68cb96a24",
+    "source_hardware": {
+      "capability": [
+        8,
+        9
+      ],
+      "device": 0,
+      "max_threads_per_block": 1024,
+      "name": "NVIDIA GeForce RTX 4090",
+      "shared_memory_per_block": 101376,
+      "sm_count": 128,
+      "total_memory": 23651745792,
+      "uuid": "e91039cf-c37d-8cd8-1065-63e796f1b8dd",
+      "warp_size": 32
+    },
+    "status": "accepted",
+    "studies": 16,
+    "target_archive_sha256": "2f3578d62d748c1e4de5f08305cc7ca327562510123e6543d4d49eb3df2f9542",
+    "target_hardware": {
+      "capability": [
+        12,
+        0
+      ],
+      "device": 0,
+      "max_threads_per_block": 1024,
+      "name": "NVIDIA GeForce RTX 5090",
+      "shared_memory_per_block": 101376,
+      "sm_count": 170,
+      "total_memory": 33670758400,
+      "uuid": "dcf052de-b0b3-60df-cc8e-65c1ddc9bd85",
+      "warp_size": 32
+    },
+    "trial_states": {
+      "COMPLETE": 288,
+      "FAIL": 0,
+      "PRUNED": 0
+    }
+  },
+  "independent_receipt_sha256": "562f5749376cb2a2a213a3320a39ff49db832ace548f2bc2094e5c8511f4db4e",
+  "independent_run_id": 47498826912,
+  "local_reconstruction": "Original controller revision; full source/target archive verification and finalization exactly matched independent receipt.",
+  "manifest": {
+    "code_fingerprint": "cab94fa882a56ea5f56a214a5e21ad13016cd0ab7ba997ab814cc7fc8d517f89",
+    "config": {
+      "cases": [
+        {
+          "id": "gemm_fp16",
+          "profile": "full",
+          "startup_trials": 6,
+          "trials": 24,
+          "workload": {
+            "dtype": "fp16",
+            "k": 2048,
+            "kernel": "gemm",
+            "m": 2048,
+            "n": 2048
+          }
+        },
+        {
+          "id": "rmsnorm_fp16",
+          "profile": "full",
+          "startup_trials": 3,
+          "trials": 12,
+          "workload": {
+            "dtype": "fp16",
+            "kernel": "rmsnorm",
+            "m": 4096,
+            "n": 4096
+          }
+        }
+      ],
+      "measurement": {
+        "batch": 16,
+        "repeats": 15,
+        "validation_seeds": 2,
+        "warmup": 10
+      },
+      "schema_version": 1,
+      "seeds": [
+        0,
+        1
+      ],
+      "trial_timeout": 60
+    },
+    "confirmation_repetitions": 6,
+    "hardware": {
+      "capability": [
+        12,
+        0
+      ],
+      "device": 0,
+      "max_threads_per_block": 1024,
+      "name": "NVIDIA GeForce RTX 5090",
+      "shared_memory_per_block": 101376,
+      "sm_count": 170,
+      "total_memory": 33670758400,
+      "uuid": "dcf052de-b0b3-60df-cc8e-65c1ddc9bd85",
+      "warp_size": 32
+    },
+    "python": "3.12.16 (main, Nov  5 2026, 07:58:44) [GCC 12.2.0]",
+    "runner_hash": "d27902393142c37ddb1d8930f45a8736ce39a89a206d54a977e6cd93b1c46b5b",
+    "schema_version": 1,
+    "source_revision": "f979f1af25b5e9e4a3254ec2e195cf681c61e84d",
+    "sources": {
+      "gemm_fp16": {
+        "sha256": "4920e7db72d8510a704bb2e956d1c40c5dc2a30ef74927f78df3f2f8e763f565",
+        "source_seed": 0,
+        "top_k": 3
+      },
+      "rmsnorm_fp16": {
+        "sha256": "4e6b3b2bb83e60f9ba3e378a2168268ef01d83a22da1eda988b1444f5bc455b7",
+        "source_seed": 0,
+        "top_k": 3
+      }
+    },
+    "versions": {
+      "matplotlib": "3.10.7",
+      "optuna": "4.9.0",
+      "pandas": "2.3.3",
+      "seaborn": "0.13.2",
+      "torch": "2.9.0+cu128",
+      "triton": "3.5.0"
+    }
+  },
+  "original": {
+    "allocation": {
+      "data_center": "EU-CZ-1",
+      "gpu": "NVIDIA GeForce RTX 5090",
+      "id": "58h79wc1v3x554",
+      "observed_hourly_usd": 1.39
+    },
+    "cleanup": {
+      "checked_epoch": 1796458986.7184947,
+      "consecutive_absent_checks": 3,
+      "cost_basis": "conservative_intent_to_absence_estimate_not_invoice",
+      "creation_confirmed": true,
+      "elapsed_billing_bound_s": 1454.859870672226,
+      "estimated_total_usd": 1.3641430834491575,
+      "name": "faac-transfer-20261203-usd10-500m-47496660836",
+      "persistent_volumes_created": false,
+      "status": "verified_absent",
+      "within_budget": true,
+      "within_time": true
+    },
+    "provision": {
+      "contract_sha256": "98905903c165a58538565f1b74a012bdc91adba4e1023ecc6919b21b127e0bad",
+      "controller_sha": "1f9e3d129371f42eba2d0cb27ad29462dcbc692f",
+      "cost": {
+        "approved_seconds": 30000,
+        "approved_usd": 10,
+        "cleanup_seconds": 600,
+        "disk_hourly_usd": 0.005952380952380952,
+        "gpu_hourly_usd": 1.39,
+        "note": "Estimate, not a provider-enforced spending cap; deletion failure can overrun.",
+        "planned_total_seconds": 9330,
+        "planned_total_usd": 3.8245634920634917,
+        "pricing_source": "https://docs.runpod.io/pods/pricing",
+        "prior_seconds": 1530,
+        "prior_spend_reserve_usd": 0.8,
+        "storage_gb": 40,
+        "transfer_seconds": 180,
+        "transfer_usd": 0,
+        "unallocated_reserve_usd": 6.1754365079365074,
+        "work_seconds": 7200
+      },
+      "deadline_epoch": 1796464731.8586266,
+      "name": "faac-transfer-20261203-usd10-500m-47496660836",
+      "pod_id": "58h79wc1v3x554",
+      "run_id": "47496660836",
+      "source_archive_sha256": "d35d497853fb6673f783adffbfeec0a650004a1fa20ff09ed82b56e68cb96a24",
+      "started_epoch": 1796457531.8586266
+    },
+    "result": {
+      "archive": {
+        "sha256": "2f3578d62d748c1e4de5f08305cc7ca327562510123e6543d4d49eb3df2f9542",
+        "size": 1297257
+      },
+      "config_sha256": "1464920be169feb43462d71b00c18da01dbf808d9a791edd150836687decbff2",
+      "confirmations": 16,
+      "contract_sha256": "98905903c165a58538565f1b74a012bdc91adba4e1023ecc6919b21b127e0bad",
+      "controller_sha": "1f9e3d129371f42eba2d0cb27ad29462dcbc692f",
+      "gpu_tests": 25,
+      "hardware": {
+        "capability": [
+          12,
+          0
+        ],
+        "device": 0,
+        "max_threads_per_block": 1024,
+        "name": "NVIDIA GeForce RTX 5090",
+        "shared_memory_per_block": 101376,
+        "sm_count": 170,
+        "total_memory": 33670758400,
+        "uuid": "dcf052de-b0b3-60df-cc8e-65c1ddc9bd85",
+        "warp_size": 32
+      },
+      "paired_workers": 96,
+      "source_archive_sha256": "d35d497853fb6673f783adffbfeec0a650004a1fa20ff09ed82b56e68cb96a24",
+      "source_sha": "f979f1af25b5e9e4a3254ec2e195cf681c61e84d",
+      "status": "accepted",
+      "studies": 16,
+      "suite_status": {
+        "completed_confirmations": 16,
+        "completed_studies": 16,
+        "gpu_test_count": 25,
+        "phase": "complete",
+        "status": "complete"
+      },
+      "timing": {
+        "schema_version": 1,
+        "scope": "Includes bundle creation; excludes idle time between resumes and this final timing-file write. SIGKILL/power loss may omit a session.",
+        "sessions": [
+          {
+            "elapsed_s": 1146.1350693900604,
+            "finished_at": "2026-12-05T08:22:00.608211+00:00",
+            "resume": false,
+            "started_at": "2026-12-05T08:02:54.473158+00:00",
+            "status": "complete"
+          }
+        ],
+        "total_active_wall_s": 1146.1350693900604
+      },
+      "versions": {
+        "matplotlib": "3.10.7",
+        "optuna": "4.9.0",
+        "pandas": "2.3.3",
+        "seaborn": "0.13.2",
+        "torch": "2.9.0+cu128",
+        "triton": "3.5.0"
+      }
+    }
+  },
+  "original_run_id": 47496660836,
+  "retention_note": "Original artifact ZIPs are finite retention; preserve exact downloaded bytes with these hashes. Backups include source and target archives, contract, original lifecycle evidence and independent receipt.",
+  "schema_version": 1,
+  "status": "accepted",
+  "target_archive": {
+    "file": "transfer.tar.gz",
+    "sha256": "2f3578d62d748c1e4de5f08305cc7ca327562510123e6543d4d49eb3df2f9542",
+    "size_bytes": 1297257
+  },
+  "workload_revision": "f979f1af25b5e9e4a3254ec2e195cf681c61e84d"
+}
