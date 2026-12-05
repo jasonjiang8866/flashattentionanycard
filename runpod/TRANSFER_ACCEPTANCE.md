@@ -77,17 +77,18 @@ from pathlib import Path
 from shutil import copyfile
 from runpod import paid_smoke, paid_transfer, cross_gpu
 
-origin = Path('/absolute/path/original')
-independent = Path('/absolute/path/independent')
-output = Path('/absolute/path/local-verification')
+origin = Path("/absolute/path/original")
+independent = Path("/absolute/path/independent")
+output = Path("/absolute/path/local-verification")
 output.mkdir(exist_ok=True)
-copyfile(independent / 'cleanup.json', output / 'cleanup.json')
+copyfile(independent / "cleanup.json", output / "cleanup.json")
 paid_smoke.OUT = output
 report = paid_transfer.finalize(
-    origin, run_id='47496660836',
-    controller_sha='1f9e3d129371f42eba2d0cb27ad29462dcbc692f',
+    origin,
+    run_id="47496660836",
+    controller_sha="1f9e3d129371f42eba2d0cb27ad29462dcbc692f",
 )
-assert report == cross_gpu.read(independent / 'transfer-acceptance.json')
+assert report == cross_gpu.read(independent / "transfer-acceptance.json")
 ```
 
 This rechecks the original source receipts, target tests, studies, warm queues, raw confirmation statistics, provenance, actual GPU identity, contract, allocation and ordered independent absence. It does not contact RunPod or create a GPU Pod.
