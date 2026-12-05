@@ -12,6 +12,7 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+from dataclasses import replace
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -29,6 +30,7 @@ class TransferAdmissionTests(unittest.TestCase):
     def test_closed_execution_never_contacts_provider_or_consumes_a_marker(self):
         for require_marker in (False, True):
             with (
+                patch.object(c, "TRANSFER", replace(c.TRANSFER, closed=True)),
                 patch.object(c, "request") as network,
                 patch.object(c, "identity") as identity,
                 self.assertRaisesRegex(RuntimeError, "not been activated"),
@@ -45,6 +47,66 @@ class TransferAdmissionTests(unittest.TestCase):
         self.assertEqual(cost["prior_seconds"], 1530)
         self.assertEqual(cost["planned_total_seconds"], 9330)
         self.assertLess(cost["planned_total_usd"], 10)
+
+    def guard(self, *, env=None, markers=None, remote_sha=None, now=None, require_marker=True):
+        environment = {
+            "GITHUB_REPOSITORY": provider.REPOSITORY,
+            "GITHUB_RUN_ID": "1234",
+            "GITHUB_RUN_ATTEMPT": "1",
+            "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "GITHUB_REF": "refs/heads/main",
+            "CONFIRM_PAID": "true",
+            "EXPECTED_SHA": "a" * 40,
+            "GH_TOKEN": "cpu-test-only",
+        }
+        environment.update(env or {})
+        own = {"name": c.TRANSFER.marker, "id": 900, "workflow_run": {"id": 1234}}
+        with (
+            patch.dict(c.os.environ, environment, clear=True),
+            patch.object(c, "git", return_value="a" * 40),
+            patch.object(
+                c.time, "time", return_value=c.TRANSFER.expires - 1 if now is None else now
+            ),
+            patch.object(
+                c,
+                "request",
+                side_effect=[
+                    {"object": {"sha": remote_sha or "a" * 40}},
+                    {"artifacts": [own] if markers is None else markers},
+                ],
+            ),
+        ):
+            c.authorization_guard(suite="transfer", require_marker=require_marker)
+
+    def test_approved_transfer_requires_exact_manual_main_revision_and_first_attempt(self):
+        self.assertFalse(c.TRANSFER.closed)
+        self.assertTrue(c.PILOT.closed)
+        self.assertEqual(c.TRANSFER.expires, 1796601600)
+        self.guard()
+        for env in (
+            {"CONFIRM_PAID": "false"},
+            {"GITHUB_REF": "refs/heads/feature"},
+            {"GITHUB_EVENT_NAME": "push"},
+            {"GITHUB_RUN_ATTEMPT": "2"},
+            {"EXPECTED_SHA": "b" * 40},
+            {"GH_TOKEN": ""},
+        ):
+            with self.subTest(env=env), self.assertRaises(RuntimeError):
+                self.guard(env=env)
+        with self.assertRaisesRegex(RuntimeError, "main moved"):
+            self.guard(remote_sha="b" * 40)
+
+    def test_transfer_expiry_and_one_off_marker_block_reuse(self):
+        self.guard(markers=[], require_marker=False)
+        with self.assertRaisesRegex(RuntimeError, "marker must"):
+            self.guard(markers=[])
+        for now in (c.TRANSFER.expires, c.TRANSFER.expires + 86400):
+            with self.assertRaisesRegex(RuntimeError, "expiry"):
+                self.guard(now=now)
+        previous = {"name": c.TRANSFER.marker, "id": 901, "workflow_run": {"id": 5678}}
+        for require_marker in (False, True):
+            with self.assertRaisesRegex(RuntimeError, "already consumed"):
+                self.guard(markers=[previous], require_marker=require_marker)
 
     def test_missing_source_rejects_before_any_provider_call(self):
         api = Mock()

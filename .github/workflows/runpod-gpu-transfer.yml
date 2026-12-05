@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_paid_transfer:
-        description: 'Execution remains closed pending scoped approval; false performs read-only preflight'
+        description: 'Approved one-off 5090 run; cumulative $10 / 500 min; false performs read-only preflight'
         type: boolean
         required: true
         default: false

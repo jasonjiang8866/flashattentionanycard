@@ -48,13 +48,15 @@ PILOT = PaidPolicy(
     closed=True,
 )
 
-# Prepared scope, NOT a renewed grant. A reviewed activation must record the user's
-# execution approval and a finite cutoff before changing closed/expires.
+# User approved merge and this paid experiment on 2026-12-05 (SGT): one RTX 5090
+# target run using the accepted 4090 source. Same cumulative $10 / 500-minute cap,
+# including $0.80 / 1530 seconds already reserved. No source rerun or automatic retry.
+# Admission closes 2026-12-07 08:00 SGT, before the source artifact expires.
 TRANSFER = replace(
     PILOT,
     suite="transfer",
     authorization="faac-transfer-20261203-usd10-500m",
-    expires=0,
+    expires=1796601600,  # 2026-12-07 00:00 UTC
     reconciled_markers=(),
-    closed=True,
+    closed=False,
 )
