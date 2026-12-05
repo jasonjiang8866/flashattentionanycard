@@ -1,4 +1,4 @@
-"""Bounded smoke/pilot execution; only the Actions controller has account credentials."""
+"""Bounded smoke/pilot/transfer execution; only Actions has account credentials."""
 
 import argparse
 import base64
@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from runpod.paid_policy import PILOT, PaidPolicy
+from runpod.paid_policy import PILOT, TRANSFER, PaidPolicy
 from runpod.provider import (
     IMAGE,
     MIG,
@@ -87,6 +87,8 @@ PRIOR_SPEND_RESERVE = 0.41
 
 
 def policy(suite="smoke"):
+    if suite == "transfer":
+        return TRANSFER
     if suite == "pilot":
         return PILOT
     if suite != "smoke":
@@ -111,9 +113,9 @@ def policy(suite="smoke"):
 def workload_plan(suite):
     from runpod.launch import load_config, make_plan
 
-    policy(suite)  # Only the two reviewed configurations, never an arbitrary path.
-    config = load_config(suite)
-    plan = make_plan(config)
+    policy(suite)  # Only reviewed configurations, never an arbitrary path.
+    config = load_config("pilot" if suite == "transfer" else suite)
+    plan = make_plan(config, with_transfer=suite == "transfer")
     return {
         "suite": suite,
         "studies": len(plan),
@@ -201,28 +203,38 @@ def provenance(*, suite="smoke"):
     )
     if changed:
         raise RuntimeError("Current workload differs from pinned image; review image/source pin")
-    return {
+    evidence = {
         "controller_sha": head,
         "image_source_sha": SOURCE,
         "image": IMAGE,
         "suite": suite,
         "confirmation_repetitions": 6,
         "config_sha256": hashlib.sha256(
-            (ROOT / f"runpod/configs/{suite}.json").read_bytes()
+            (ROOT / f"runpod/configs/{'pilot' if suite == 'transfer' else suite}.json").read_bytes()
         ).hexdigest(),
         "worker_sha256": hashlib.sha256((ROOT / "runpod/paid_worker.py").read_bytes()).hexdigest(),
     }
+    if suite == "transfer":
+        evidence["transfer_worker_sha256"] = hashlib.sha256(
+            (ROOT / "runpod/transfer_worker.py").read_bytes()
+        ).hexdigest()
+    return evidence
 
 
 def preflight(api, *, suite="smoke"):
     limits = policy(suite)
     identity()
     evidence = provenance(suite=suite)
+    if suite == "transfer":
+        from runpod import paid_transfer
+
+        # Reject a missing/substituted source before inventory, quote or create.
+        paid_transfer.prepare_contract(MAX_RATE)
     pods = api.listing("/pods", "pods")
     if any(p.get("env", {}).get(OWNER) == REPOSITORY for p in pods):
         raise RuntimeError("An owned Pod already exists; cleanup and inspect before launch")
     choices, catalog = [], []
-    for name in GPUS:
+    for name in (paid_transfer.TARGET_GPU,) if suite == "transfer" else GPUS:
         minimum_cuda = MIN_CUDA_BY_GPU[name]
         entry = {"gpu": name, "min_cuda_version": minimum_cuda, "rate": None, "regions": []}
         try:
@@ -284,10 +296,10 @@ def preflight(api, *, suite="smoke"):
         budget=budget(
             api,
             reserve=(limits.approved_usd - limits.prior_usd)
-            if suite == "pilot"
+            if suite in {"pilot", "transfer"}
             else max(1, rate + DISK_HOURLY),
             horizon_hours=(cost["work_seconds"] + limits.cleanup_seconds) / 3600
-            if suite == "pilot"
+            if suite in {"pilot", "transfer"}
             else 1,
         ),
         plan=workload_plan(suite),
@@ -296,6 +308,9 @@ def preflight(api, *, suite="smoke"):
         else "lowest_available_approved_rate",
         checked_epoch=time.time(),
     )
+    if suite == "transfer":
+        evidence.update(paid_transfer.prepare_contract(rate))
+        evidence["selection_reason"] = "fixed_reviewed_cross_architecture_target"
     save("preflight.json", evidence)
     return evidence
 
@@ -303,7 +318,11 @@ def preflight(api, *, suite="smoke"):
 def authorization_guard(*, require_marker=True, suite="smoke"):
     limits = policy(suite)
     if limits.closed:
-        raise RuntimeError("This paid authorization is closed after acceptance")
+        raise RuntimeError(
+            "Transfer execution approval has not been activated"
+            if suite == "transfer"
+            else "This paid authorization is closed after acceptance"
+        )
     run = identity()
     if (
         os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
@@ -499,6 +518,10 @@ def launch(api, *, suite="smoke"):
     plan = workload_plan(suite)
     authorization_guard(suite=suite)
     evidence = preflight(api, suite=suite)
+    if suite == "transfer":
+        from runpod import paid_transfer
+
+        worker_code, transfer_env = paid_transfer.worker_payload(evidence)
     run = identity()
     token = secrets.token_urlsafe(32)
     print("::add-mask::" + token, flush=True)
@@ -512,6 +535,12 @@ def launch(api, *, suite="smoke"):
         "cost": evidence["cost"],
         "pod_id": None,
     }
+    if suite == "transfer":
+        state.update(
+            controller_sha=evidence["controller_sha"],
+            contract_sha256=evidence["contract_sha256"],
+            source_archive_sha256=evidence["source_archive_sha256"],
+        )
     save("provision.json", state)  # durable intent BEFORE the only create request
     print("Phase: allocation/image startup; work deadline includes this time", flush=True)
     worker = base64.b64encode((ROOT / "runpod/paid_worker.py").read_bytes()).decode()
@@ -520,6 +549,8 @@ def launch(api, *, suite="smoke"):
         + repr(worker)
         + "),'paid_worker.py','exec'))"
     )
+    if suite == "transfer":
+        code = worker_code
     payload = {
         "name": state["name"],
         "image": IMAGE,
@@ -551,6 +582,8 @@ def launch(api, *, suite="smoke"):
             "FAAC_RATE": str(evidence["cost"]["gpu_hourly_usd"]),
         },
     }
+    if suite == "transfer":
+        payload["env"].update(transfer_env)
     handlers = {
         s: signal.signal(s, interrupt) for s in (signal.SIGALRM, signal.SIGTERM, signal.SIGINT)
     }
@@ -591,6 +624,8 @@ def launch(api, *, suite="smoke"):
             },
         )
         url = "https://" + pod_id + "-8888.proxy.runpod.net"
+        if suite == "transfer":
+            paid_transfer.deliver_inputs(url, token, deadline - limits.transfer_seconds)
         previous_progress = None
         while time.time() < deadline - 35:
             try:
@@ -603,9 +638,16 @@ def launch(api, *, suite="smoke"):
                 phase = result.get("phase", "")
                 if isinstance(phase, str) and (
                     phase
-                    in {"worker_startup", "preflight", "gpu_correctness", "analysis", "complete"}
+                    in {
+                        "worker_startup",
+                        "source_delivery",
+                        "preflight",
+                        "gpu_correctness",
+                        "analysis",
+                        "complete",
+                    }
                     or re.fullmatch(
-                        r"(?:confirmations/)?cases/[a-z0-9_]+/(?:grid|random|tpe)-seed-[0-9]+",
+                        r"(?:confirmations/)?cases/[a-z0-9_]+/(?:grid|random|tpe|tpe_warm)-seed-[0-9]+",
                         phase,
                     )
                 ):
@@ -645,6 +687,9 @@ def launch(api, *, suite="smoke"):
                     raise RuntimeError("Result provenance/completeness mismatch")
                 from runpod.verify_paid import verify_archive
 
+                if suite == "transfer":
+                    paid_transfer.verify_download(evidence, result)
+                    return
                 confirmation_counts = verify_archive(
                     OUT / f"{suite}.tar.gz", suite=suite, expected_gpu=evidence["gpu"]
                 )
@@ -666,7 +711,7 @@ def launch(api, *, suite="smoke"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("plan", "authorize", "preflight", "run", "cleanup"))
-    parser.add_argument("--suite", choices=("smoke", "pilot"), default="smoke")
+    parser.add_argument("--suite", choices=("smoke", "pilot", "transfer"), default="smoke")
     parser.add_argument("--rate", type=float, default=MAX_RATE, help="Hypothetical plan rate only")
     args = parser.parse_args()
     if args.mode == "plan":

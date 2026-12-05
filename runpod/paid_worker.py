@@ -21,10 +21,12 @@ ARCHIVE = OUTPUT.with_suffix(".tar.gz")
 RESULT = {"status": "running"}
 TOKEN = ""
 CONFIRM_REPETITIONS = 6
+SOURCE_RUN = None
+EXPECTED_SOURCES = {}
 
 
 def suite_command():
-    return [
+    command = [
         sys.executable,
         "-m",
         "runpod.launch",
@@ -34,6 +36,9 @@ def suite_command():
         "--confirm-repetitions",
         str(CONFIRM_REPETITIONS),
     ]
+    if SOURCE_RUN is not None:
+        command += ["--source-run", str(SOURCE_RUN), "--source-seed", "0", "--top-k", "3"]
+    return command
 
 
 def digest(path):
@@ -49,7 +54,9 @@ def progress():
     result = dict(RESULT)
     if result.get("status") != "running":
         return result
-    result["phase"] = "worker_startup"
+    result["phase"] = (
+        "source_delivery" if result.get("phase") == "source_delivery" else "worker_startup"
+    )
     try:
         state = json.loads((OUTPUT / "status.json").read_text())
         if not isinstance(state, dict):
@@ -58,7 +65,8 @@ def progress():
         if isinstance(phase, str) and (
             phase in {"preflight", "gpu_correctness", "analysis", "complete"}
             or re.fullmatch(
-                r"(?:confirmations/)?cases/[a-z0-9_]+/(?:grid|random|tpe)-seed-[0-9]+", phase
+                r"(?:confirmations/)?cases/[a-z0-9_]+/(?:grid|random|tpe|tpe_warm)-seed-[0-9]+",
+                phase,
             )
         ):
             result["phase"] = phase
@@ -97,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
 
 
-def work():
+def work(prepare=None):
     global RESULT
     source = os.environ["FAAC_SOURCE_SHA"]
     config_hash = os.environ["FAAC_CONFIG_SHA"]
@@ -113,6 +121,8 @@ def work():
             raise RuntimeError("image_revision_mismatch")
         if digest(ROOT / f"runpod/configs/{SUITE}.json") != config_hash:
             raise RuntimeError("configuration_mismatch")
+        if prepare is not None:
+            result.update(prepare())
         remaining = float(os.environ["FAAC_DEADLINE"]) - time.time()
         if remaining < 60:
             raise RuntimeError("startup_consumed_budget")
@@ -163,10 +173,11 @@ def work():
             manifest["source_revision"] != source
             or manifest["config"] != config
             or manifest.get("confirmation_repetitions") != CONFIRM_REPETITIONS
+            or manifest.get("sources") != EXPECTED_SOURCES
         ):
             raise RuntimeError("manifest_mismatch")
         hardware = Hardware(**manifest["hardware"])
-        plan = make_plan(config)
+        plan = make_plan(config, with_transfer=SOURCE_RUN is not None)
         for item in plan:
             verify_study(OUTPUT / item["path"], expected_metadata(item, config, hardware))
             folder = OUTPUT / "confirmations" / item["path"]
