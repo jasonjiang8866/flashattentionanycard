@@ -1,11 +1,19 @@
 # Cross-architecture pilot preparation, execution and evidence verification
 
-Updated **2026-12-03 SGT**. Source preparation and the evidence checker are merged;
-the bounded controller and independent acceptance workflow are now implemented.
-**No target GPU experiment has run.** The proposed execution authorization remains
-closed (`TRANSFER.closed=True`, `expires=0`), including when a dispatch requests payment.
+Updated **2026-12-05 SGT**. Source preparation, the bounded controller and independent
+acceptance workflow are merged. **No target GPU experiment has run yet.** The user
+approved merging #20 and the paid experiment on 2026-12-05. This activation admits
+one RTX 5090 target run until **2026-12-07 08:00 SGT** (`expires=1796601600`), subject
+to the existing exact-main-SHA, first-attempt, live quote and one-off marker guards.
 This slice reuses the accepted RTX 4090 source archive from
 [PILOT_ACCEPTANCE.md](PILOT_ACCEPTANCE.md); it does not reopen its completed authorization.
+
+The approved cumulative ceiling remains **US$10 / 500 minutes**, including the
+**$0.80 / 1,530-second** prior reserve. Work is limited to 120 minutes plus 10 minutes
+cleanup, one RTX 5090 at no more than $1.50/hour, and 40 GB temporary disk. There is
+no source rerun, model fallback, automatic paid retry or persistent volume. Inventory,
+placement and price must pass live preflight immediately before the single create.
+Activation is permission to attempt the experiment, not evidence it ran or passed.
 
 ## Fixed comparison
 
@@ -100,11 +108,10 @@ this is not an expected runtime or a suite billing cap. The proposed 120-minute 
 window may expire before all studies finish; partial results cannot pass the complete
 fair-budget gate. Startup, GPU tests, transfer and CPU verification also consume time.
 
-A subsequent paid-controller slice must enforce a newly reviewed execution scope,
-fresh inventory/quote/account checks, source delivery integrity, a bounded deadline,
-no duplicate creation, result retrieval and owned-resource cleanup with independent
-absence verification. The current cold paid workflow deliberately rejects the
-16-study transfer plan.
+The transfer controller enforces fresh inventory/quote/account checks, source delivery
+integrity, a bounded deadline, no duplicate creation, result retrieval and owned-resource
+cleanup with independent absence verification. The separate cold paid workflow still
+rejects the 16-study transfer plan.
 
 ## Verify returned target evidence on CPU
 
@@ -152,7 +159,7 @@ The workflow currently retrieves original artifact **15307783989**, named
 `runpod-gpu-pilot-46254063829-1`, from run **46254063829**. Its retention expires
 2026-12-29. The inner archive is independently pinned to the committed acceptance record.
 
-After a separately reviewed execution activation, the controller enforces manual main,
+Under this reviewed execution activation, the controller enforces manual main,
 exact current SHA, first attempt, finite expiry and a durable one-off marker. A fresh
 quote regenerates the deterministic contract and must agree with the cumulative paid
 ledger. The controller records create intent before its only `POST /pods`, verifies
@@ -208,8 +215,7 @@ performance. The original source still reconstructs the same preparation contrac
 `67d1c7fd3268b47a93b77c4c24dcebac6e8d54252002a06d6bcd043d39557e97`
 at the hypothetical $1.50/hour rate.
 
-Next: review and merge this controller, then approve a concrete one-off execution scope
-(fixed source/5090 target, $10 and 500 minutes cumulatively, no automatic retry), activate
-its policy with a finite cutoff and run fresh preflight. Only a real target run and
+Next: run fresh preflight and the approved one-off target experiment, then reconcile
+its evidence and close the consumed authorization. Only a real target run and
 independent accepted receipt can establish cross-GPU acceptance; a positive speedup
 is not required and negative transfer must be reported.

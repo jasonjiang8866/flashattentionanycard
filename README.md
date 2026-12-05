@@ -8,7 +8,7 @@ It targets Linux + NVIDIA CUDA with compute capability 8.0 or newer, including A
 
 ## Project progress
 
-Updated **2026-12-03 (SGT)**. The **RTX 4090 large-shape pilot passed on 2026-11-29 (SGT)**:
+Updated **2026-12-05 (SGT)**. The **RTX 4090 large-shape pilot passed on 2026-11-29 (SGT)**:
 25 GPU tests passed without skips, 12 search studies completed **216 attempts**, and all
 12 frozen winners completed six independent candidate/PyTorch pairs (**72 paired workers**).
 
@@ -19,7 +19,7 @@ Updated **2026-12-03 (SGT)**. The **RTX 4090 large-shape pilot passed on 2026-11
 | Single-GPU large-shape pilot | Accepted on RTX 4090; FP16 GEMM 2048³ and RMSNorm 4096×4096, two search seeds | [Pilot run](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46254063829), [independent cleanup](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46256159141) |
 | Evidence and CPU diagnostics | Acceptance/provenance/budget records committed; deterministic diagnostics rebuilt from the hash-pinned archive | [Acceptance and reproduction](runpod/PILOT_ACCEPTANCE.md), [diagnostic report](runpod/evidence/pilot-20261129-diagnostics.md) |
 | Cross-GPU preparation and verification | Source preparation and 16-study cold/warm checker merged in #19; diagnostics merged in #18 | [Cross-GPU contract](runpod/CROSS_GPU.md) |
-| Cross-GPU execution controller | Source upload, fixed RTX 5090 target, bounded controller and independent cleanup/acceptance implemented; execution authorization closed, real target run pending | [Execution and acceptance](runpod/CROSS_GPU.md#bounded-controller-and-independent-acceptance) |
+| Cross-GPU execution controller | Merged in #20; user approved one RTX 5090 run on Dec 5, admission expires Dec 7 08:00 SGT; real target run pending | [Execution and acceptance](runpod/CROSS_GPU.md#bounded-controller-and-independent-acceptance) |
 
 RMSNorm's paired median speedups versus PyTorch were **1.270–1.278×**. GEMM ranged
 from **0.889–1.012×**, including regressions for Random seed 0 and Grid seed 1.
