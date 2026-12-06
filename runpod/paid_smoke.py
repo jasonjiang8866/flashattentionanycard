@@ -30,6 +30,7 @@ from runpod.provider import (
     finite,
     request,
 )
+from runpod.transfer_safety import absence_checks, admission_window, cleanup_identity
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "runpod-results"
@@ -315,7 +316,7 @@ def preflight(api, *, suite="smoke"):
     return evidence
 
 
-def authorization_guard(*, require_marker=True, suite="smoke"):
+def authorization_guard(*, require_marker=True, suite="smoke", work_seconds=None):
     limits = policy(suite)
     if limits.closed:
         raise RuntimeError(
@@ -370,6 +371,8 @@ def authorization_guard(*, require_marker=True, suite="smoke"):
         raise RuntimeError("Incomplete authorization ledger")
     if require_marker and not marker_seen:
         raise RuntimeError("Authorization marker must be uploaded before create")
+    if suite == "transfer" and work_seconds is not None:
+        admission_window(limits, time.time(), work_seconds)
 
 
 def owned(pod, state, *, suite="smoke"):
@@ -398,8 +401,9 @@ def cleanup(api, *, suite="smoke"):
     if state["run_id"] != run or state["name"] != limits.authorization + "-" + run:
         raise RuntimeError("Cleanup state does not belong to this run/authorization")
     absent_checks = 0
-    # Reconcile by exact name even if POST returned an unknown outcome.
-    for attempt in range(8):
+    # Fresh transfer recovery has no local intent; allow late creation and deletion.
+    attempts = 16 if suite == "transfer" else 8
+    for attempt in range(attempts):
         pods = api.listing("/pods", "pods")
         matches = [
             p
@@ -409,9 +413,12 @@ def cleanup(api, *, suite="smoke"):
         ]
         if not matches:
             absent_checks += 1
-            # A create intent without an ID gets the full reconciliation window.
             # Absence proves current inventory state, not zero historical billing.
-            required = 8 if "started_epoch" in state and not state.get("pod_id") else 3
+            required = absence_checks(
+                suite=suite,
+                has_pod_id=bool(state.get("pod_id")),
+                has_intent="started_epoch" in state,
+            )
             if absent_checks >= required:
                 evidence = {
                     "status": "verified_absent",
@@ -420,6 +427,8 @@ def cleanup(api, *, suite="smoke"):
                     "consecutive_absent_checks": absent_checks,
                     "creation_confirmed": bool(state.get("pod_id")),
                 }
+                if suite == "transfer":
+                    evidence.update(cleanup_identity(run, os.environ))
                 if "started_epoch" in state:
                     elapsed = max(0, time.time() - state["started_epoch"])
                     estimate = state["cost"].get("prior_spend_reserve_usd", 0) + elapsed / 3600 * (
@@ -449,20 +458,25 @@ def cleanup(api, *, suite="smoke"):
             if matches[0].get("mounts"):
                 raise RuntimeError("Unexpected persistent mount; inspect before deletion")
             if "started_epoch" not in state:
-                started = float(matches[0]["env"]["FAAC_STARTED"])
-                if not finite(started, 1) or started > time.time():
-                    raise RuntimeError("Invalid recovered start time")
-                state.update(
-                    started_epoch=started,
-                    cost=quote(float(matches[0]["env"]["FAAC_RATE"]), suite=suite),
-                )
+                try:
+                    started = float(matches[0]["env"]["FAAC_STARTED"])
+                    if not finite(started, 1) or started > time.time():
+                        raise RuntimeError("Invalid recovered start time")
+                    recovered_cost = quote(float(matches[0]["env"]["FAAC_RATE"]), suite=suite)
+                except (KeyError, TypeError, ValueError, RuntimeError):
+                    if suite != "transfer":
+                        raise
+                    # Ownership is established; invalid billing data cannot block deletion.
+                    state["recovered_intent_invalid"] = True
+                else:
+                    state.update(started_epoch=started, cost=recovered_cost)
             state["pod_id"] = pod_id
             save("provision.json", state)
             try:
                 api.call("/pods/" + pod_id, "DELETE")
             except RuntimeError:
                 pass  # DELETE outcome is reconciled by next inventory, never claimed successful.
-        if attempt < 7:
+        if attempt < attempts - 1:
             time.sleep(10)
     save("cleanup.json", {"status": "unknown", "name": state["name"]})
     raise RuntimeError("Owned Pod removal not verified; inspect immediately")
@@ -522,11 +536,15 @@ def launch(api, *, suite="smoke"):
         from runpod import paid_transfer
 
         worker_code, transfer_env = paid_transfer.worker_payload(evidence)
+        # Recheck admission after preflight and source verification.
+        authorization_guard(suite=suite, work_seconds=evidence["cost"]["work_seconds"])
     run = identity()
     token = secrets.token_urlsafe(32)
     print("::add-mask::" + token, flush=True)
     started = time.time()
     deadline = started + evidence["cost"]["work_seconds"]
+    if suite == "transfer":
+        admission_window(limits, started, evidence["cost"]["work_seconds"])
     state = {
         "name": limits.authorization + "-" + run,
         "run_id": run,
@@ -587,8 +605,14 @@ def launch(api, *, suite="smoke"):
     handlers = {
         s: signal.signal(s, interrupt) for s in (signal.SIGALRM, signal.SIGTERM, signal.SIGINT)
     }
-    signal.alarm(evidence["cost"]["work_seconds"])
     try:
+        if suite == "transfer":
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                raise Deadline("Work deadline reached before create")
+            signal.setitimer(signal.ITIMER_REAL, remaining)
+        else:
+            signal.alarm(evidence["cost"]["work_seconds"])
         try:
             pod = api.call("/pods", "POST", payload)  # never retry a create
         except RuntimeError as exc:
@@ -688,7 +712,7 @@ def launch(api, *, suite="smoke"):
                 from runpod.verify_paid import verify_archive
 
                 if suite == "transfer":
-                    paid_transfer.verify_download(evidence, result)
+                    paid_transfer.verify_download(evidence, result, state=state)
                     return
                 confirmation_counts = verify_archive(
                     OUT / f"{suite}.tar.gz", suite=suite, expected_gpu=evidence["gpu"]
@@ -701,7 +725,7 @@ def launch(api, *, suite="smoke"):
             time.sleep(10)
         raise RuntimeError("Deadline reached without complete artifacts")
     finally:
-        signal.alarm(0)
+        signal.setitimer(signal.ITIMER_REAL, 0)
         for s, handler in handlers.items():
             signal.signal(s, handler)
         print("Phase: owned Pod cleanup", flush=True)

@@ -4,6 +4,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 import re
 import time
 import urllib.error
@@ -13,6 +14,7 @@ from pathlib import Path
 from runpod import cross_gpu
 from runpod import paid_smoke as controller
 from runpod.provider import IMAGE, SOURCE, NoRedirect, finite
+from runpod.transfer_safety import receipt_window, work_verified
 
 TARGET_GPU = "NVIDIA GeForce RTX 5090"
 TARGET_CAPABILITY = [12, 0]
@@ -167,14 +169,17 @@ def verify_result(directory, evidence, result):
     return report
 
 
-def verify_download(evidence, result):
+def verify_download(evidence, result, *, state):
     report = verify_result(controller.OUT, evidence, result)
+    verified_epoch = time.time()
+    work_verified(state["started_epoch"], state["deadline_epoch"], verified_epoch)
     controller.save(
         "acceptance.json",
         {
             **report,
             "status": "artifact_verified_cleanup_pending",
             "paid_execution_accepted": False,
+            "verified_epoch": verified_epoch,
         },
     )
 
@@ -229,11 +234,12 @@ def finalize(origin, *, run_id, controller_sha):
     ):
         raise ValueError("Transfer intent/allocation/provenance mismatch")
     for cleanup in (original_cleanup, independent):
+        required = 3 if cleanup.get("creation_confirmed") is True else 8
         if (
             cleanup.get("status") != "verified_absent"
             or cleanup.get("name") != name
             or type(cleanup.get("consecutive_absent_checks")) is not int
-            or cleanup["consecutive_absent_checks"] < 3
+            or cleanup["consecutive_absent_checks"] < required
             or not finite(cleanup.get("checked_epoch"), state["started_epoch"])
             or cleanup["checked_epoch"] > time.time() + 300
         ):
@@ -248,10 +254,21 @@ def finalize(origin, *, run_id, controller_sha):
         raise ValueError("Transfer cumulative cost or time exceeds the reviewed cap")
     report = verify_result(origin, evidence, result)
     pending = cross_gpu.read(origin / "acceptance.json")
+    receipt_window(
+        state,
+        pending,
+        original_cleanup,
+        independent,
+        run_id=run_id,
+        observer_run_id=os.environ.get("GITHUB_RUN_ID"),
+        observer_run_attempt=os.environ.get("GITHUB_RUN_ATTEMPT"),
+        limits=limits,
+    )
     if pending != {
         **report,
         "status": "artifact_verified_cleanup_pending",
         "paid_execution_accepted": False,
+        "verified_epoch": pending["verified_epoch"],
     }:
         raise ValueError("Original archive acceptance receipt differs")
     if report["budget_plan"]["project_cumulative_estimate"] != cost:
@@ -264,6 +281,7 @@ def finalize(origin, *, run_id, controller_sha):
         "run_id": run_id,
         "controller_sha": controller_sha,
         "authorization": limits.authorization,
+        "verified_epoch": pending["verified_epoch"],
         "original_cleanup": original_cleanup,
         "independent_cleanup": independent,
         "reconciliation": {
