@@ -28,6 +28,8 @@ jobs:
         env:
           RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
           ORIGIN_RUN_ID: ${{ github.event.workflow_run.id }}
+          FAAC_ORIGIN_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          FAAC_CLEANUP_OBSERVER_RUN_ID: ${{ github.run_id }}
         run: GITHUB_RUN_ID="$ORIGIN_RUN_ID" python -m runpod.paid_smoke cleanup --suite transfer
       - name: Install CPU evidence verifier after cleanup
         run: python -m pip install 'optuna==4.9.0'
@@ -54,7 +56,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: runpod-transfer-cleanup-${{ github.event.workflow_run.id }}
+          name: runpod-transfer-cleanup-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: runpod-results/
           retention-days: 30
           if-no-files-found: warn

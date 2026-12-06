@@ -141,6 +141,10 @@ class TransferLifecycleTests(unittest.TestCase):
         self.addCleanup(self.fixture.doCleanups)
         for p in (
             patch.object(c, "OUT", self.out),
+            # Mock lifecycle only; production authorization remains closed.
+            patch.object(
+                c, "TRANSFER", replace(c.TRANSFER, closed=False, expires=int(time.time()) + 10000)
+            ),
             patch.dict(
                 c.os.environ,
                 {
@@ -424,13 +428,24 @@ class TransferLifecycleTests(unittest.TestCase):
         self.assertNotIn("RUNPOD_API_KEY", pod["env"])
         return api
 
-    def final_check(self, independent=None):
+    def final_check(self, independent=None, *, preserve_observer=False):
         recovery = self.out / "recovery"
         recovery.mkdir(exist_ok=True)
-        write(recovery / "cleanup.json", independent or cross_gpu.read(self.out / "cleanup.json"))
+        receipt = dict(independent or cross_gpu.read(self.out / "cleanup.json"))
+        if independent is None:
+            receipt["checked_epoch"] += 10
+        if not preserve_observer:
+            receipt.update(
+                observer_run_id="5678",
+                observer_run_attempt="1",
+                creation_confirmed=False,
+                consecutive_absent_checks=8,
+            )
+        write(recovery / "cleanup.json", receipt)
         with (
             patch.object(c, "OUT", recovery),
             patch.object(c, "git", return_value=self.evidence["controller_sha"]),
+            patch.dict(c.os.environ, {"GITHUB_RUN_ID": "5678", "GITHUB_RUN_ATTEMPT": "1"}),
         ):
             return transfer.finalize(
                 self.out, run_id="1234", controller_sha=self.evidence["controller_sha"]
@@ -452,6 +467,31 @@ class TransferLifecycleTests(unittest.TestCase):
         )
         self.assertGreater(accepted["reconciliation"]["project_estimated_total_usd"], 0.80)
         self.assertGreaterEqual(accepted["reconciliation"]["elapsed_billing_bound_s"], 10)
+
+    def test_copied_original_cleanup_rejected_even_with_later_timestamp(self):
+        self.execute_mock_lifecycle()
+        receipt = cross_gpu.read(self.out / "cleanup.json")
+        receipt["checked_epoch"] += 10
+        with self.assertRaisesRegex(ValueError, "observer"):
+            self.final_check(receipt, preserve_observer=True)
+
+    def test_recovery_without_intent_waits_for_late_owned_pod(self):
+        api = Mock()
+        pod = {
+            "id": "late123",
+            "name": c.TRANSFER.authorization + "-1234",
+            "env": {
+                c.OWNER: provider.REPOSITORY,
+                "FAAC_RUN_ID": "1234",
+                "FAAC_AUTHORIZATION": c.TRANSFER.authorization,
+                "FAAC_RATE": "invalid",
+            },
+        }
+        api.listing.side_effect = [[], [], [], [], [pod], [], [], []]
+        with patch.object(c.time, "sleep"):
+            c.cleanup(api, suite="transfer")
+        api.call.assert_called_once_with("/pods/late123", "DELETE")
+        self.assertEqual(cross_gpu.read(self.out / "cleanup.json")["status"], "verified_absent")
 
     def test_bad_worker_binding_still_deletes_owned_pod(self):
         with self.assertRaisesRegex(ValueError, "provenance"):
