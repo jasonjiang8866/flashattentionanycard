@@ -51,12 +51,17 @@ PILOT = PaidPolicy(
 # User approved merge and this paid experiment on 2026-12-05 (SGT): one RTX 5090
 # target run using the accepted 4090 source. Same cumulative $10 / 500-minute cap,
 # including $0.80 / 1530 seconds already reserved. No source rerun or automatic retry.
-# Admission closes 2026-12-07 08:00 SGT, before the source artifact expires.
+# Accepted run 47496660836 / independent recovery 47498826912 consumed this grant.
+# Incremental estimate $0.580382543; cumulative $1.380382543 / 3026.739563 seconds.
+# Close admission after acceptance. Preserve the original $0.80 / 1530-second
+# input ledger so the accepted contract remains reproducible. A future grant must
+# carry forward at least $1.39 / 3027 seconds; remaining headroom is not permission.
+# Exact original artifact pins and receipt: evidence/transfer-20261205-record.json.
 TRANSFER = replace(
     PILOT,
     suite="transfer",
     authorization="faac-transfer-20261203-usd10-500m",
     expires=1796601600,  # 2026-12-07 00:00 UTC
-    reconciled_markers=(),
-    closed=False,
+    reconciled_markers=(("47496660836", 15923096632),),
+    closed=True,
 )

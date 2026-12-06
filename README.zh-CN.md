@@ -8,9 +8,10 @@
 
 ## 项目进度
 
-更新于 **2026-12-05（新加坡时间）**。**RTX 4090 大 shape pilot 已于 2026-11-29 验收通过**：
-25 项 GPU 测试通过、零跳过，12 项搜索 study 完成 **216 次尝试**；12 个冻结赢家各完成
-6 次独立 candidate/PyTorch 配对复测，共 **72 个配对 worker**。
+更新于 **2026-12-05（新加坡时间）**。**RTX 4090 → RTX 5090 跨卡执行及独立验收已通过**：
+25 项 GPU 测试、16 项目标 study、**288 次尝试、96 对复测**全部完成。此次未观察到 warm-start 收益：
+GEMM seed 1 的 warm 延迟比 cold TPE 高 9.41%，其余三组差异小于 0.04%。
+[完整结果、边界与复现](runpod/TRANSFER_ACCEPTANCE.md)。
 
 | 里程碑 | 已验证状态 | 证据 / 下一项交付 |
 |---|---|---|
@@ -19,9 +20,9 @@
 | 单卡大 shape pilot | RTX 4090 验收通过；FP16 GEMM 2048³、RMSNorm 4096×4096，两个搜索 seed | [Pilot 运行](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46254063829)、[独立清理](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/46256159141) |
 | 证据入库与 CPU 诊断 | 验收、来源和预算记录已入库；从固定哈希归档重建确定性诊断 | [验收与复现](runpod/PILOT_ACCEPTANCE.md)、[诊断报告](runpod/evidence/pilot-20261129-diagnostics.md) |
 | 跨卡准备与验证 | 源端准备及 16-study cold/warm 验证层已随 #19 合并；诊断随 #18 合并 | [跨卡实验约定](runpod/CROSS_GPU.md) |
-| 跨卡执行控制器 | #20 已合并；12 月 5 日获批一次 RTX 5090 实验，启动窗口截至 12 月 7 日 08:00 SGT；真实目标卡运行待开展 | [执行与验收](runpod/CROSS_GPU.md#bounded-controller-and-independent-acceptance) |
+| 跨卡执行与验收 | RTX 5090 验收通过；288 次尝试全部完成，独立清理及本地凭证重算通过；单次授权关闭 | [跨卡验收记录](runpod/TRANSFER_ACCEPTANCE.md) |
 
-相对 PyTorch，RMSNorm 配对加速比中位数为 **1.270–1.278×**，GEMM 为 **0.889–1.012×**，
+此前 **RTX 4090 源端 pilot** 中，相对 PyTorch，RMSNorm 配对加速比中位数为 **1.270–1.278×**，GEMM 为 **0.889–1.012×**，
 其中 Random seed 0 和 Grid seed 1 退步。216 次尝试均完成，**23 次属于重复配置的独立重测**，
 符合原有协议。报告保留所有方法、seed 和未达目标项，并分开呈现搜索最优值与新输入上的独立复测。
 两个 seed、单设备单会话的结果仍不能证明 TPE 优势、跨卡迁移收益或生产性能。
@@ -31,6 +32,11 @@ Pilot 临时 Pod 已删除，并经独立流程确认不存在。GPU 与临时�
 创建意图至独立确认不存在共 **25.49 分钟**，向上计入 **1,530 秒**，占用本次 US$10 / 500 分钟额度。
 上述费用是估算，非供应商账单。**已完成的单次 pilot 已关闭付费启动入口**，账面余量不会自动开启下一轮；
 旧 smoke 窗口同样保持过期。详见[证据与费用口径](runpod/PILOT_ACCEPTANCE.md)。
+
+本次 RTX 5090 目标实验增量估算 **$0.580383 / 24.95 分钟**；计入旧预留累计
+**$1.380383 / 50.45 分钟**，低于 $10 / 500 分钟上限。目标 Pod 已独立确认不存在。
+任何未来授权的账目至少应携带 **$1.39 / 3,027 秒**预留。下一步开展 CPU 端源/目标试验轨迹诊断；
+剩余预算不会自动授权另一轮付费实验。
 
 冻结赢家、新输入 seed、交替顺序、原始样本与统计边界见 [M1 测量协议](runpod/MEASUREMENT.md)。
 

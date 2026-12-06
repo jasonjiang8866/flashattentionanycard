@@ -28,12 +28,13 @@ from runpod.tests.test_m1_verification import write
 
 class TransferAdmissionTests(unittest.TestCase):
     def test_closed_execution_never_contacts_provider_or_consumes_a_marker(self):
+        self.assertTrue(c.TRANSFER.closed)
+        self.assertEqual(c.TRANSFER.reconciled_markers, (("47496660836", 15923096632),))
         for require_marker in (False, True):
             with (
-                patch.object(c, "TRANSFER", replace(c.TRANSFER, closed=True)),
                 patch.object(c, "request") as network,
                 patch.object(c, "identity") as identity,
-                self.assertRaisesRegex(RuntimeError, "not been activated"),
+                self.assertRaisesRegex(RuntimeError, "approval is closed"),
             ):
                 c.authorization_guard(suite="transfer", require_marker=require_marker)
             network.assert_not_called()
@@ -62,6 +63,9 @@ class TransferAdmissionTests(unittest.TestCase):
         environment.update(env or {})
         own = {"name": c.TRANSFER.marker, "id": 900, "workflow_run": {"id": 1234}}
         with (
+            # Exercise the historical activation's remaining gates. Production
+            # policy stays closed even when all these inputs are valid.
+            patch.object(c, "TRANSFER", replace(c.TRANSFER, closed=False, reconciled_markers=())),
             patch.dict(c.os.environ, environment, clear=True),
             patch.object(c, "git", return_value="a" * 40),
             patch.object(
@@ -79,7 +83,6 @@ class TransferAdmissionTests(unittest.TestCase):
             c.authorization_guard(suite="transfer", require_marker=require_marker)
 
     def test_approved_transfer_requires_exact_manual_main_revision_and_first_attempt(self):
-        self.assertFalse(c.TRANSFER.closed)
         self.assertTrue(c.PILOT.closed)
         self.assertEqual(c.TRANSFER.expires, 1796601600)
         self.guard()

@@ -319,7 +319,7 @@ def authorization_guard(*, require_marker=True, suite="smoke"):
     limits = policy(suite)
     if limits.closed:
         raise RuntimeError(
-            "Transfer execution approval has not been activated"
+            "Transfer execution approval is closed"
             if suite == "transfer"
             else "This paid authorization is closed after acceptance"
         )
