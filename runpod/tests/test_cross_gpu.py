@@ -7,6 +7,7 @@ import io
 import json
 import tempfile
 import unittest
+import zipfile
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
@@ -14,6 +15,7 @@ from unittest.mock import patch
 from bo_kernel_tuner.configs.search_spaces import grid_configs
 from bo_kernel_tuner.tuner.hardware import Hardware
 from runpod import cross_gpu as c
+from runpod import diagnose_transfer
 from runpod.tests import test_m1_verification as fixtures
 from runpod.tests.test_m1_verification import sha, timing, write
 from runpod.verify_paid import verify_archive
@@ -177,6 +179,42 @@ class CrossGPUArchiveTests(unittest.TestCase):
                 pair["hardware"] = hardware
             write(folder / "confirmation.json", report)
             self.target.receipt(folder)
+
+    def test_diagnostics_cli_reads_the_pinned_contract_and_both_archives(self):
+        target = self.target.archive()
+        contract = self.prepared / "contract.json"
+        artifact = self.out / "original.zip"
+        with zipfile.ZipFile(artifact, "w") as archive:
+            archive.write(self.source_archive, "source/pilot.tar.gz")
+            archive.write(target, "transfer.tar.gz")
+            archive.write(contract, "transfer-contract.json")
+        receipt = {
+            "contract_sha256": sha(contract),
+            "source_archive_sha256": sha(self.source_archive),
+            "target_archive_sha256": sha(target),
+        }
+        record = {
+            "artifacts": {
+                "result": {"sha256": sha(artifact), "size_bytes": artifact.stat().st_size}
+            },
+            "independent_acceptance": receipt,
+        }
+        record_path = self.out / "transfer-record.json"
+        write(record_path, record)
+        with patch.object(diagnose_transfer, "RECORD", record_path):
+            with redirect_stdout(io.StringIO()) as output:
+                diagnose_transfer.main([str(artifact)])
+            rows = list(csv.DictReader(io.StringIO(output.getvalue())))
+            self.assertEqual(len(rows), self.contract["counts"]["target_search_attempts"])
+            self.assertEqual(sum(bool(r["confirmed_ms"]) for r in rows), 16)
+            self.assertEqual(sum(bool(r["queue_rank"]) for r in rows), 12)
+            with redirect_stdout(io.StringIO()) as output:
+                diagnose_transfer.main([str(artifact), "--format", "markdown"])
+            self.assertIn("Hits in warm seed 1", output.getvalue())
+            receipt["target_archive_sha256"] = "0" * 64
+            write(record_path, record)
+            with self.assertRaisesRegex(ValueError, "target: SHA-256"):
+                diagnose_transfer.diagnose(artifact)
 
     def test_cross_gpu_identity_rejected_even_when_all_internal_bindings_match(self):
         original = {p: p.read_bytes() for p in self.target.output.rglob("*") if p.is_file()}

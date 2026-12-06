@@ -93,6 +93,48 @@ assert report == cross_gpu.read(independent / "transfer-acceptance.json")
 
 This rechecks the original source receipts, target tests, studies, warm queues, raw confirmation statistics, provenance, actual GPU identity, contract, allocation and ordered independent absence. It does not contact RunPod or create a GPU Pod.
 
-## Next development
+## Search coverage
 
-Use the accepted archives for a CPU-only diagnostic slice: compare source-ranked candidates with their target observations, cumulative best-by-attempt traces, duplicate counts and frozen-winner configurations. Investigate the GEMM seed 1 gap without changing the accepted primary metric or treating it as proof of mechanism. Preserve all methods/seeds and exact attempt budgets. Only after that analysis should a separate experiment proposal specify additional source/target seeds, equal budgets and a fresh cumulative authorization; no automatic paid retry is included.
+A CPU replay of the accepted ZIP matched every target attempt against the *complete*
+parameter dictionary. All trial numbers below start at zero. [All 16 studies and winner matches](evidence/transfer-20261205-coverage.md) · [All 288 target trials](evidence/transfer-20261205-trials.csv).
+
+**GEMM seed 1.** In 24 attempts, warm visited 19 distinct configurations and cold visited 22.
+Cold selected trial 17 (0.086474 ms during search, 0.086313 ms on confirmation).
+The grid seed 0 winner was similarly fast (0.086444 ms confirmed). The two configurations
+differed only in `GROUP_M` (8 and 4). Warm tried neither. It first tried its eventual
+winner at trial 18 and remeasured it at trials 19, 20 and 21. Trial 20 set its search
+best of 0.094080 ms, followed by 0.094434 ms on confirmation. The gap was already visible
+during search. For GEMM seed 0, cold and warm selected identical parameters.
+
+**What transferred.** The 4090 cold TPE seed 0 study visited 20 distinct GEMM configurations
+in 24 attempts. None of the eight 5090 GEMM study winners appeared among those 20. In
+the seed 1 warm study, the three queued source configurations ranked 10th, 9th and 5th
+among the 19 tried, ordered by each configuration’s fastest completed search trial.
+For RMSNorm, all eight target study winners belonged to the three queued configurations.
+Its search space has just 12 configurations. The two workloads and two target seeds
+provide descriptive coverage evidence. They cannot isolate the effect of the three
+initial points on later TPE proposals.
+
+### Reproduce on CPU
+
+Use Python 3.10+ from the repository root and the original result ZIP from artifact
+**15923537790** (or its byte-identical backup). The command checks the ZIP, contract,
+4090 archive and 5090 archive against the [acceptance record](evidence/transfer-20261205-record.json)
+before reading the study JSON. It requires only the Python standard library.
+
+```bash
+python -m runpod.diagnose_transfer original.zip > trials.csv
+python -m runpod.diagnose_transfer original.zip --format markdown > coverage.md
+diff -u runpod/evidence/transfer-20261205-trials.csv trials.csv
+diff -u runpod/evidence/transfer-20261205-coverage.md coverage.md
+```
+
+Each CSV row retains the observed trial, its first matching trial, its target search
+latency and the best seen through that attempt. The source columns refer only to
+the prespecified 4090 cold TPE seed 0. Source and target ranks use distinct completed
+configurations within the corresponding study and use the fastest recorded measurement
+for repeats. Only a frozen winner has a held-out confirmation value.
+
+A follow-up experiment could compare cold TPE, three ranked source points, and three
+random legal initial points at the same total attempt budget across more paired search
+seeds. Predeclare the seeds and the frozen-winner comparison before collecting new data.

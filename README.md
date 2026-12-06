@@ -8,11 +8,12 @@ It targets Linux + NVIDIA CUDA with compute capability 8.0 or newer, including A
 
 ## Project progress
 
-Updated **2026-12-05 (SGT)**. **RTX 4090 → RTX 5090 transfer execution and independent
+Updated **2026-12-07 (SGT)**. **RTX 4090 → RTX 5090 transfer execution and independent
 acceptance passed**: 25 GPU tests, 16 target studies, **288 attempts** and **96 confirmation
 pairs**. This pilot showed no warm-start benefit; GEMM seed 1 warm latency was 9.41% higher
 than cold TPE, while the other three comparisons were within 0.04%.
-[Full results, limitations and reproduction](runpod/TRANSFER_ACCEPTANCE.md).
+The CPU replay found 19 distinct GEMM seed 1 configurations in 24 warm attempts and 22 in 24 cold attempts.
+Warm missed both the cold seed 1 winner and the grid seed 0 winner. [Search coverage and trial data](runpod/TRANSFER_ACCEPTANCE.md#search-coverage).
 
 | Milestone | Verified status | Evidence / next deliverable |
 |---|---|---|
@@ -41,8 +42,7 @@ The old smoke window also remains expired. See [records and budget accounting](r
 The accepted RTX 5090 target added an estimated **$0.580383 / 24.95 minutes**. Including
 the prior reserve gives **$1.380383 / 50.45 minutes**, within the cumulative $10 / 500-minute
 ceiling. Its Pod was independently confirmed absent. Preserve at least **$1.39 / 3,027 seconds**
-for accounting under any future authorization. Next: CPU-only source/target trial diagnostics;
-no additional paid attempt is authorized by the remaining balance.
+for accounting under any future authorization. The search-coverage analysis reused the original archives at zero additional GPU cost.
 
 See the [measurement protocol](runpod/MEASUREMENT.md) for frozen winners, held-out input seeds,
 alternating execution order, raw samples and statistical limitations.
