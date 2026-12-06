@@ -108,7 +108,9 @@ class TransferSafetyTests(unittest.TestCase):
         ):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.check(independent={**self.independent, **changes})
-        self.check(independent={**self.independent, "observer_run_attempt": "2"}, observer_attempt="2")
+        self.check(
+            independent={**self.independent, "observer_run_attempt": "2"}, observer_attempt="2"
+        )
 
     def test_original_cleanup_must_follow_verification_and_fit_reserve(self):
         for epoch in (8198, 8800.01):
