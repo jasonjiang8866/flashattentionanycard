@@ -392,6 +392,19 @@ def owned(pod, state, *, suite="smoke"):
     )
 
 
+def valid_transfer_accounting(state):
+    """Use local accounting only when its timestamp and complete quote are usable."""
+    try:
+        cost = state["cost"]
+        return (
+            finite(state["started_epoch"], 1)
+            and state["started_epoch"] <= time.time()
+            and cost == quote(cost["gpu_hourly_usd"], suite="transfer")
+        )
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
+
+
 def cleanup(api, *, suite="smoke"):
     limits = policy(suite)
     path = OUT / "provision.json"
@@ -405,6 +418,13 @@ def cleanup(api, *, suite="smoke"):
     )
     if state["run_id"] != run or state["name"] != limits.authorization + "-" + run:
         raise RuntimeError("Cleanup state does not belong to this run/authorization")
+    invalid_local_cost = (
+        suite == "transfer" and path.exists() and not valid_transfer_accounting(state)
+    )
+    if invalid_local_cost:
+        # Retain the original bytes for investigation. Ownership is checked independently.
+        state.pop("started_epoch", None)
+        state.pop("cost", None)
     absent_checks = 0
     # Fresh transfer recovery has no local intent; allow late creation and deletion.
     unknown_transfer = suite == "transfer" and (
@@ -459,7 +479,11 @@ def cleanup(api, *, suite="smoke"):
                         cost_basis="conservative_intent_to_absence_estimate_not_invoice",
                     )
                 else:
-                    evidence["cost"] = "unverified_no_local_intent"
+                    evidence["cost"] = (
+                        "unverified_invalid_local_intent"
+                        if invalid_local_cost
+                        else "unverified_no_local_intent"
+                    )
                 save("cleanup.json", evidence)
                 if evidence.get("within_budget") is False or evidence.get("within_time") is False:
                     raise RuntimeError("Estimated spend exceeded authorization")
@@ -483,13 +507,13 @@ def cleanup(api, *, suite="smoke"):
                     )
             if matches[0].get("mounts"):
                 raise RuntimeError("Unexpected persistent mount; inspect before deletion")
-            if "started_epoch" not in state:
+            if "started_epoch" not in state and not invalid_local_cost:
                 try:
                     started = float(matches[0]["env"]["FAAC_STARTED"])
                     if not finite(started, 1) or started > time.time():
                         raise RuntimeError("Invalid recovered start time")
                     recovered_cost = quote(float(matches[0]["env"]["FAAC_RATE"]), suite=suite)
-                except (KeyError, TypeError, ValueError, RuntimeError):
+                except (KeyError, TypeError, ValueError, RuntimeError, OverflowError):
                     if suite != "transfer":
                         raise
                     # Ownership is established; invalid billing data cannot block deletion.
@@ -497,7 +521,8 @@ def cleanup(api, *, suite="smoke"):
                 else:
                     state.update(started_epoch=started, cost=recovered_cost)
             state["pod_id"] = pod_id
-            save("provision.json", state)
+            if not invalid_local_cost:
+                save("provision.json", state)
             try:
                 api.call("/pods/" + pod_id, "DELETE")
             except RuntimeError:

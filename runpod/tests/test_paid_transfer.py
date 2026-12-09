@@ -677,6 +677,40 @@ class TransferLifecycleTests(unittest.TestCase):
             self.assertEqual(handlers, {sig: c.signal.getsignal(sig) for sig in handlers})
             cleanup.assert_called_once_with(api, suite="transfer")
 
+    def test_corrupt_local_billing_does_not_block_owned_deletion_or_rewrite_intent(self):
+        pod = {
+            "id": "known1",
+            "name": c.TRANSFER.authorization + "-1234",
+            "mounts": [],
+            "env": {
+                c.OWNER: provider.REPOSITORY,
+                "FAAC_AUTHORIZATION": c.TRANSFER.authorization,
+                "FAAC_RUN_ID": "1234",
+            },
+        }
+        intent = {"name": pod["name"], "run_id": "1234", "pod_id": pod["id"], "started_epoch": 1000}
+        path = self.out / "provision.json"
+        for extra in (
+            {},
+            {"cost": None},
+            {"cost": {"gpu_hourly_usd": float("nan")}},
+            {"cost": self.evidence["cost"], "started_epoch": float("nan")},
+        ):
+            with self.subTest(extra=extra):
+                original = json.dumps({**intent, **extra}).encode()
+                path.write_bytes(original)
+                api = Mock()
+                api.listing.side_effect = [[pod], [], [], []]
+                api.call.return_value = pod
+                with patch.object(c.time, "sleep"):
+                    c.cleanup(api, suite="transfer")
+                self.assertIn(unittest.mock.call("/pods/known1", "DELETE"), api.call.call_args_list)
+                self.assertEqual(path.read_bytes(), original)
+                receipt = cross_gpu.read(self.out / "cleanup.json")
+                self.assertEqual(receipt["status"], "verified_absent")
+                self.assertEqual(receipt["cost"], "unverified_invalid_local_intent")
+                self.assertNotIn("estimated_total_usd", receipt)
+
     def test_bad_worker_binding_still_deletes_owned_pod(self):
         with self.assertRaisesRegex(ValueError, "provenance"):
             self.execute_mock_lifecycle({**self.result, "contract_sha256": "0" * 64})
