@@ -62,6 +62,7 @@ def study_rows(item, result, confirmation, source):
         key = config(trial)
         first.setdefault(key, number)
         value = trial["value"] if trial["state"] == "COMPLETE" else None
+        first_measurement = first_ms.get(key)
         if value is not None:
             first_ms.setdefault(key, value)
             best = value if best is None else min(value, best)
@@ -92,10 +93,8 @@ def study_rows(item, result, confirmation, source):
             "unique_so_far": len(first),
             "startup_trials": startup,
             "repeat_delta_vs_first_measured_ms": (
-                value - first_ms[key]
-                if value is not None
-                and first[key] != number
-                and trials[first[key]]["state"] == "COMPLETE"
+                value - first_measurement
+                if value is not None and first_measurement is not None
                 else None
             ),
             "confirmation_minus_this_search_ms": (
