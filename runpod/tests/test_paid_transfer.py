@@ -103,6 +103,21 @@ class TransferAdmissionTests(unittest.TestCase):
                 )
                 self.assertEqual(path.read_text(), f"marker={future_policy().marker}\n")
 
+    def test_worker_subtracts_startup_and_rejects_late_success(self):
+        child = Mock(args=["synthetic-suite"])
+        child.wait.return_value = 0
+        with patch.object(paid_worker.time, "time", side_effect=[775, 800]):
+            self.assertEqual(paid_worker.wait_for_suite(child, 800), 0)
+        child.wait.assert_called_once_with(timeout=25)
+        for begin, end in ((799, 800.1), (802, 802)):
+            with (
+                self.subTest(begin=begin),
+                patch.object(paid_worker.time, "time", side_effect=[begin, end]),
+                self.assertRaises(paid_worker.subprocess.TimeoutExpired),
+            ):
+                paid_worker.wait_for_suite(child, 800)
+            child.wait.assert_called_with(timeout=max(0, 800 - begin))
+
     def guard(self, *, env=None, markers=None, remote_sha=None, now=None, require_marker=True):
         environment = {
             "GITHUB_REPOSITORY": provider.REPOSITORY,
