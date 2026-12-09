@@ -16,6 +16,20 @@ def _attempt(value):
     return isinstance(value, str) and re.fullmatch(r"[1-9][0-9]*", value) is not None
 
 
+def require_transfer_grant(limits):
+    """Enforce the reconciled floor at admission while retaining the old archive inputs."""
+    if limits.closed:
+        raise RuntimeError("Transfer execution approval is closed")
+    if (
+        limits.authorization == "faac-transfer-20261203-usd10-500m"
+        or not _epoch(limits.prior_usd)
+        or limits.prior_usd < 1.39
+        or type(limits.prior_seconds) is not int
+        or limits.prior_seconds < 3027
+    ):
+        raise RuntimeError("Future transfer grant requires a new ID and the reconciled reserve")
+
+
 def admission_window(limits, started, work_seconds):
     """Do not admit a run whose planned work and cleanup cross expiry."""
     if (
@@ -44,6 +58,7 @@ def cleanup_identity(origin_run_id, env):
     ):
         raise ValueError("Invalid transfer cleanup observer identity")
     return {
+        "receipt_schema_version": 2,
         "origin_run_id": origin_run_id,
         "origin_run_attempt": origin_attempt,
         "observer_run_id": observer,
@@ -75,7 +90,7 @@ def receipt_window(
         or not _attempt(observer_run_attempt)
     ):
         raise ValueError("Transfer cleanup must be independently observed")
-    common = {"origin_run_id": run_id, "origin_run_attempt": "1"}
+    common = {"receipt_schema_version": 2, "origin_run_id": run_id, "origin_run_attempt": "1"}
     for receipt, observer, attempt in (
         (original, run_id, "1"),
         (independent, observer_run_id, observer_run_attempt),

@@ -96,3 +96,23 @@ This rechecks the original source receipts, target tests, studies, warm queues, 
 ## Next development
 
 Use the accepted archives for a CPU-only diagnostic slice: compare source-ranked candidates with their target observations, cumulative best-by-attempt traces, duplicate counts and frozen-winner configurations. Investigate the GEMM seed 1 gap without changing the accepted primary metric or treating it as proof of mechanism. Preserve all methods/seeds and exact attempt budgets. Only after that analysis should a separate experiment proposal specify additional source/target seeds, equal budgets and a fresh cumulative authorization; no automatic paid retry is included.
+
+### Controller version for replay and future receipts
+
+Replay the December 5 artifacts with the SHA in the original run. The independent
+workflow checks out the originating revision for cleanup and verification. The CLI
+arguments are stable across these revisions. Preserve the originating and observer
+ZIPs and their GitHub artifact digests together.
+
+Future executions under the revised controller produce cleanup and final receipts
+with `receipt_schema_version = 2`. The observer checks the completed original run's
+GitHub event, repository, workflow path, first attempt, successful conclusion and
+head SHA, alongside the observer identity in the runner environment. Independent
+cleanup always requires eight consecutive inventories showing absence. The original
+run can use three only after it had a confirmed ID when cleanup started. Cleanup
+checks current Pod details and explicit empty mounts before deletion. If the
+provider omits mount information, cleanup reports an unresolved resource.
+
+These checks rely on the GitHub runner and artifact origin. Self-reported observer
+fields alone cannot authenticate a receipt copied outside Actions. Pin both artifact
+digests before offline replay. Historic receipts retain their original schema.
