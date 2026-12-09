@@ -11,7 +11,13 @@ from runpod import diagnose_transfer as d
 class TransferDiagnosticsTests(unittest.TestCase):
     def test_exact_configs_ranks_repeats_and_running_best(self):
         def trial(number, params, value, state="COMPLETE", **attrs):
-            return dict(number=number, params=params, value=value, state=state, attrs=attrs)
+            return dict(
+                number=number,
+                params=params,
+                value=value,
+                state=state,
+                attrs={"elapsed_s": number * 3.5 + 1, **attrs},
+            )
 
         a = {"BLOCK_K": 64, "GROUP_M": 4}
         b = {"BLOCK_K": 64, "GROUP_M": 8}
@@ -25,7 +31,7 @@ class TransferDiagnosticsTests(unittest.TestCase):
             trial(4, {"BLOCK_K": 32, "GROUP_M": 4}, 3),
         ]
         item = {"case": {"id": "gemm_fp16", "trials": 5}, "label": "tpe_warm", "seed": 1}
-        result = {"trials": trials, "best": trials[2]}
+        result = {"metadata": {"startup_trials": 3}, "trials": trials, "best": trials[2]}
         confirmation = {
             "selected_params": a,
             "search_best_ms": 2,
@@ -39,8 +45,42 @@ class TransferDiagnosticsTests(unittest.TestCase):
         self.assertEqual([r["target_rank"] for r in rows], [None, 1, 1, None, 2])
         self.assertEqual([r["queue_rank"] for r in rows], [1, None, None, None, None])
         self.assertEqual((rows[2]["source_trial"], rows[2]["source_best_ms"]), (1, 3))
+        self.assertEqual([r["unique_so_far"] for r in rows], [1, 2, 2, 2, 3])
+        self.assertEqual(rows[2]["elapsed_s"], 8)
+        self.assertEqual(rows[2]["repeat_delta_vs_first_measured_ms"], -2)
+        self.assertAlmostEqual(rows[1]["confirmation_minus_this_search_ms"], -1.9)
+        (summary,) = d.summaries(rows)
+        self.assertEqual(summary["queued_startup_observations"], 1)
+        self.assertEqual([r["attempt"] for r in summary["repeats"]], [3, 4])
+        for invalid in (0, 1, float("nan")):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "search clock"):
+                bad_trial = {**trials[2], "attrs": {"elapsed_s": invalid}}
+                list(
+                    d.study_rows(
+                        item,
+                        {**result, "trials": [*trials[:2], bad_trial, *trials[3:]]},
+                        confirmation,
+                        source,
+                    )
+                )
         with self.assertRaisesRegex(ValueError, "winner"):
             list(d.study_rows(item, result, {**confirmation, "selected_params": b}, source))
+
+    def test_derived_clocks_and_confirmation_for_every_study(self):
+        data = json.loads((d.EVIDENCE / "transfer-20261205-study-diagnostics.json").read_text())
+        self.assertEqual(len(data), 16)
+        self.assertEqual(sum(r["attempts"] for r in data), 288)
+        for r in data:
+            self.assertGreaterEqual(r["last_trial_elapsed_s"], r["winner_elapsed_s"])
+            self.assertEqual(len(r["repeats"]), r["attempts"] - r["unique_configs"])
+            self.assertEqual(
+                r["queued_startup_observations"], 3 if r["method"] == "tpe_warm" else 0
+            )
+        warm = next(
+            r for r in data if (r["method"], r["case"], r["seed"]) == ("tpe_warm", "gemm_fp16", 1)
+        )
+        self.assertEqual(warm["winner_attempt"], 21)
+        self.assertEqual([r["target_rank"] for r in warm["queue"]], [10, 9, 5])
 
     def test_wrong_zip_rejected_before_parsing(self):
         with tempfile.TemporaryDirectory() as temp:

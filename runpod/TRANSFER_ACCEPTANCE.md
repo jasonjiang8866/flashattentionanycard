@@ -138,3 +138,86 @@ for repeats. Only a frozen winner has a held-out confirmation value.
 A follow-up experiment could compare cold TPE, three ranked source points, and three
 random legal initial points at the same total attempt budget across more paired search
 seeds. Predeclare the seeds and the frozen-winner comparison before collecting new data.
+
+## Search time, repeat measurements and startup observations
+
+[Convergence plots](evidence/transfer-20261205-convergence.png) show all four
+methods on both workloads and both target seeds. Steps start at the first measured
+attempt and end at the last. The time axis uses the recorded elapsed study clock
+at each objective completion. It includes proposal and evaluation overhead.
+Confirmation, Pod startup and other studies have separate clocks.
+
+[Study diagnostics](evidence/transfer-20261205-study-diagnostics.json) and the
+[trial CSV](evidence/transfer-20261205-trials.csv) retain 16 studies and 288 attempts.
+The CSV preserves the original zero-based trial ID and adds the one-based attempt.
+Repeat deltas compare fresh search measurements of the same parameters. A held-out
+confirmation delta exists only for measurements matching the frozen winner.
+
+| GEMM seed 1 | Distinct / attempts | Attempt attaining best | Search elapsed (s) | Search (ms) | Confirmed (ms) |
+|---|---:|---:|---:|---:|---:|
+| Cold TPE | 22 / 24 | 18 | 52.83 | 0.086474001 | 0.086312998 |
+| Warm TPE | 19 / 24 | 21 | 62.07 | 0.094080001 | 0.094434001 |
+
+**Observed.** Across all studies, 37 of 288 attempts revisited a configuration in
+the same study. In GEMM seed 1 warm, repeats occurred at attempts 12, 18, 20,
+21 and 22. The last three revisited attempt 19. Their latency changes relative
+to attempt 19 were −0.048, −0.194 and +0.006 microseconds. The held-out median
+was 0.376% higher than warm's best search measurement and 0.186% lower than
+cold's. The independently confirmed gap between methods was 9.409%.
+
+**Post-hoc diagnostic.** The warm queue consumed three of six startup
+observations in GEMM and all three in RMSNorm. All queued configurations were
+measured on the target. In warm seed 1, the three source-ranked GEMM candidates
+ranked 10th, 9th and 5th among 19 distinct configurations. RMSNorm ranks were
+2nd, 1st and 3rd among nine. Rankings use each configuration's fastest completed
+measurement in that study. Grid seed 0 and cold seed 1 found distinct fast GEMM
+configurations. Neither appeared in warm seed 1.
+
+**Hypothesis and causal evidence.** Changing which target points occupy startup
+slots may change subsequent TPE proposals. Repeated evaluations may trade coverage
+for precision. These two seeds cannot estimate either causal effect. The observed
+winner is bounded by the configurations visited and measurement noise.
+
+Reproduce the CSV with the original command above. Rebuild the summary and chart
+from the same hash-pinned result artifact on CPU:
+
+```bash
+python -m runpod.diagnose_transfer original.zip --format json \
+  --plot runpod/evidence/transfer-20261205-convergence.png \
+  > runpod/evidence/transfer-20261205-study-diagnostics.json
+```
+
+### Prospective budgets and minimum comparison
+
+The separate [three-arm plan](https://github.com/jasonjiang8866/flashattentionanycard/pull/25)
+has 36 studies, 648 attempts and 216 independent confirmation pairs across six
+new paired seeds, two workloads and three arms. The accepted target used 848 s
+through the final search attempts, 280 s for confirmations and 1,497 s from
+intent through independent cleanup. At the same mix and 2.25 times the studies,
+one fixed-overhead projection gives 48 minutes. At $1.39–1.50/h plus 40 GB disk,
+allow 45–65 minutes, approximately $1.05–1.63 incremental. Scheduling, cold
+compilation and capacity can change that estimate.
+
+A smaller separately preregistered alternative tests the **choice of the three
+initial points** on GEMM alone. Compare source-ranked warm TPE and random-legal
+three-point warm TPE. Fix both queues before measurement. Pair six unused seeds
+(e.g. 8–13), counterbalance arm order, allocate 24 attempts per arm and freeze
+one winner for six fresh candidate/PyTorch pairs. This is 12 studies, 288 attempts
+and 72 pairs. Report each seed's ranked/random confirmed median ratio and their
+median. A preregistered directional prediction is median ratio below one. Allow
+25–40 minutes and approximately $0.58–1.01 incremental at the same rates. This
+smaller design is an alternative to running the frozen three-arm protocol.
+
+Cold TPE provides the empty-queue baseline in the three-arm design. A later
+deduplication comparison can hold the ranked queue fixed and change only how
+repeat proposals are handled, recording sampler proposals and actual evaluations.
+An exploration-preserving arm would restore the cold count of random startup
+observations after the queue. A hardware-aware arm would keep queue length and
+startup settings fixed and change only the prespecified source ranking.
+
+Fixed attempts measure return per evaluation, including repeats. Equal numbers of
+distinct configurations address coverage efficiency and can require different
+attempt counts. Fixed search wall time measures best-so-far under an elapsed-time
+cap, including proposal and compile overhead. Predeclare finite search-space
+exhaustion, time limits and incomplete-study reporting for any unique-budget
+design. Keep held-out confirmation separate from the search budget in each design.
