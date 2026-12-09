@@ -57,6 +57,7 @@ jobs:
           RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
         run: python -m runpod.paid_smoke preflight --suite transfer
       - name: Recheck main, marker ledger and time remaining after preflight
+        id: admission
         if: inputs.confirm_paid_transfer
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,7 +72,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: inputs.confirm_paid_transfer && github.run_attempt == 1
         with:
-          name: runpod-authorization-faac-transfer-20261203-usd10-500m
+          name: ${{ steps.admission.outputs.marker }}
           path: runpod-authorization/
           retention-days: 90
           if-no-files-found: error

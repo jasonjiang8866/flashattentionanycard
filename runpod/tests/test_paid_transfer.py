@@ -82,6 +82,27 @@ class TransferAdmissionTests(unittest.TestCase):
                 c.authorization_guard(suite="transfer")
             network.assert_not_called()
 
+    def test_authorize_exports_only_the_successfully_checked_grant_marker(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "output"
+            with (
+                patch.dict(c.os.environ, {"GITHUB_OUTPUT": str(path)}),
+                patch.object(sys, "argv", ["controller", "authorize", "--suite", "transfer"]),
+                patch.object(c, "identity", return_value="1234"),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "closed"):
+                    c.main()
+                self.assertFalse(path.exists())
+                with (
+                    patch.object(c, "TRANSFER", future_policy()),
+                    patch.object(c, "authorization_guard") as guard,
+                ):
+                    c.main()
+                guard.assert_called_once_with(
+                    require_marker=False, suite="transfer", work_seconds=7200
+                )
+                self.assertEqual(path.read_text(), f"marker={future_policy().marker}\n")
+
     def guard(self, *, env=None, markers=None, remote_sha=None, now=None, require_marker=True):
         environment = {
             "GITHUB_REPOSITORY": provider.REPOSITORY,

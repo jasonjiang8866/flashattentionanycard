@@ -787,6 +787,9 @@ def main():
             if args.suite == "transfer"
             else None,
         )
+        if args.suite == "transfer" and os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                print(f"marker={policy(args.suite).marker}", file=output)
         return
     if args.suite == "transfer" and args.mode in ("run", "preflight"):
         require_transfer_grant(policy("transfer"))
