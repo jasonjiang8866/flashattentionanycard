@@ -26,6 +26,25 @@ jobs:
       - run: python -m unittest discover -s runpod/tests -v
       - run: python -m pytest -q -m 'not gpu and not compile'
       - run: python -m bo_kernel_tuner.run_benchmark --dry-run --kernel moe_grouped_gemm
+  minimind-cpu:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jingyaogong/minimind
+          ref: 96de8920ad12d888fb5c1c8ab4a42065f4c2ed98
+          path: upstream/minimind
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'torch==2.9.1' --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install 'transformers==4.57.6' 'pytest>=8,<10'
+      - run: python -m pytest -q bo_kernel_tuner/tests/test_minimind_prefill.py -m 'not compile'
+        env:
+          MINIMIND_SOURCE: upstream/minimind
+          OMP_NUM_THREADS: '2'
   offline-triton:
     runs-on: ubuntu-24.04
     steps:
@@ -35,4 +54,6 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -e . --no-deps
       - run: python -m pip install 'triton==3.5.0' 'pytest>=8,<10'
-      - run: python -m pytest -q bo_kernel_tuner/tests/test_compile.py
+      - run: >
+          python -m pytest -q -m compile bo_kernel_tuner/tests/test_compile.py
+          bo_kernel_tuner/tests/test_minimind_prefill.py
