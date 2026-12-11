@@ -12,7 +12,7 @@ Verified with upstream SFT weights (63,912,192 unique parameters), seed 42, Pyth
 | 1 × 128 | 16 | 0 | 0 | 1 × 128 × 6400 |
 | 1 × 512 | 16 | 0 | 0 | 1 × 512 × 6400 |
 
-**CUDA correctness, 768-wide RMSNorm latency, prefill p50 and tokens/s are pending.** The local host exposed zero CUDA devices. The earlier 1.270–1.278× RTX 4090 measurement used 4096×4096, a different PyTorch baseline and a CUDA-Graph protocol. [Source pilot](../../runpod/PILOT_ACCEPTANCE.md)
+**CUDA correctness, 768-wide RMSNorm latency, prefill p50 and tokens/s are pending.** The local host exposed zero CUDA devices. The earlier 1.270–1.278× RTX 4090 measurement used 4096×4096, a different PyTorch baseline and a CUDA-Graph protocol. [Source pilot](../runpod/PILOT_ACCEPTANCE.md)
 
 ## Reproduce
 
@@ -29,14 +29,14 @@ curl -fL --retry 2 -o ../full_sft_768.pth \
 The checkpoint SHA-256 is `5b8c49f6c9d965092e651cafeeaeb8705558632b3fd4ac8ab319cbc5a3cbc4a0`. To reproduce CPU wiring, use the following command. CI can supply `--seeded-weights` in place of the checkpoint to exercise a full, deterministically initialized model offline.
 
 ```bash
-python -m bo_kernel_tuner.examples.minimind_prefill --device cpu \
+python -m examples.minimind_prefill --device cpu \
   --minimind ../minimind --checkpoint ../full_sft_768.pth --output results/minimind-cpu.json
 ```
 
 On one available NVIDIA Ampere-or-newer GPU, including an already authorized RunPod Pod, use the same checkout and inputs. For a fresh Python 3.12 virtual environment on a compatible CUDA host, install the project's pinned GPU environment with `BO_PYTHON="$(command -v python)" bash runpod/install.sh` and then install Transformers as above. No provisioning workflow is required for this command.
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 python -m bo_kernel_tuner.examples.minimind_prefill --device cuda \
+CUDA_VISIBLE_DEVICES=0 python -m examples.minimind_prefill --device cuda \
   --minimind ../minimind --checkpoint ../full_sft_768.pth --batch 1 --lengths 128 512 \
   --warmup 10 --repeats 30 --output results/minimind-cuda.json
 ```

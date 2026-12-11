@@ -6,7 +6,7 @@
 本项目位于 `flashattentionanycard` 仓库；当前实现 GEMM、Fused RMSNorm 和 MoE grouped GEMM。
 目标平台为 Linux + NVIDIA CUDA、compute capability 8.0 及以上，包括 Ampere 与 Blackwell。
 
-[MiniMind-3 64M Dense 整模型 prefill 案例与结果](bo_kernel_tuner/examples/MINIMIND.md)
+[MiniMind-3 64M Dense 整模型 prefill 案例与结果](examples/MINIMIND.md)
 
 ## 项目进度
 

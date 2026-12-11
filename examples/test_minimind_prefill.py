@@ -10,7 +10,7 @@ import pytest
 @pytest.fixture
 def example():
     pytest.importorskip("torch")
-    from bo_kernel_tuner.examples import minimind_prefill
+    from examples import minimind_prefill
 
     return minimind_prefill
 

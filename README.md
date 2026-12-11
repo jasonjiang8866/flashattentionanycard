@@ -6,7 +6,7 @@ A hardware-aware GPU kernel tuning and cross-architecture transfer experiment fr
 Hosted in the `flashattentionanycard` repository, the project currently implements GEMM, Fused RMSNorm, and MoE grouped GEMM.
 It targets Linux + NVIDIA CUDA with compute capability 8.0 or newer, including Ampere and Blackwell.
 
-[MiniMind-3 64M Dense prefill example and results](bo_kernel_tuner/examples/MINIMIND.md)
+[MiniMind-3 64M Dense prefill example and results](examples/MINIMIND.md)
 
 ## Project progress
 
