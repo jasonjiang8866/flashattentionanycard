@@ -82,3 +82,18 @@ MINIMIND = PaidPolicy(
     transfer_seconds=120,
     min_work_seconds=10 * 60,
 )
+
+# Separate, closed proposal for the frozen six-seed comparison. Preserve both
+# historical policies so that their original receipts remain reproducible.
+INITIALIZATION = replace(
+    TRANSFER,
+    authorization="faac-init-20261212-5090",
+    expires=0,
+    prior_usd=1.39,
+    prior_seconds=3027,
+    approved_usd=5.39,
+    total_seconds=3027 + 130 * 60,
+    unallocated_usd=0.50,
+    reconciled_markers=(),
+    closed=True,
+)

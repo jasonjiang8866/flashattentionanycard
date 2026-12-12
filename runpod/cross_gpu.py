@@ -83,7 +83,18 @@ def source_evidence(archive):
         yield output, record
 
 
-def build_contract(output, record, *, target_gpu, target_capability, rate=MAX_RATE):
+def reviewed_design(archive):
+    from runpod.initialization_runner import DESIGN_SHA256
+    from runpod.plan_initialization import FROZEN, build_plan
+
+    pinned(FROZEN, DESIGN_SHA256)
+    design = build_plan(archive)
+    if encode(design) != FROZEN.read_bytes():
+        raise ValueError("Source does not reproduce the frozen initialization plan")
+    return design
+
+
+def build_contract(output, record, *, target_gpu, target_capability, rate=MAX_RATE, design=None):
     manifest = read(output / "manifest.json")
     capability = list(target_capability)
     if (
@@ -96,7 +107,19 @@ def build_contract(output, record, *, target_gpu, target_capability, rate=MAX_RA
         or target_gpu == manifest["hardware"]["name"]
     ):
         raise ValueError("Declare a different target GPU model and compute capability")
-    plan = make_plan(load_config("pilot"), with_transfer=True)
+    if design is not None:
+        from runpod.initialization_runner import studies
+
+        if (
+            design["target_gpu"] != target_gpu
+            or design["target_capability"] != capability
+            or design["image"] != IMAGE
+            or design["source_archive_sha256"] != record["archive"]["sha256"]
+        ):
+            raise ValueError("Initialization target, source or image changed")
+        plan = studies(design, load_config("pilot"))
+    else:
+        plan = make_plan(load_config("pilot"), with_transfer=True)
     sources = {}
     for case in manifest["config"]["cases"]:
         path = output / "cases" / case["id"] / f"tpe-seed-{SOURCE_SEED}" / "result.json"
@@ -108,14 +131,15 @@ def build_contract(output, record, *, target_gpu, target_capability, rate=MAX_RA
             "source_seed": SOURCE_SEED,
             "top_k": TOP_K,
         }
-    cost = quote(rate, suite="pilot")
+    pilot_cost = quote(rate, suite="pilot")
+    cost = quote(rate, suite="transfer")
     ledger = record["reconciliation"]
     if (
-        cost["prior_seconds"] != ledger["reserved_pilot_seconds"]
-        or cost["prior_spend_reserve_usd"] != ledger["reserved_cumulative_usd"]
+        pilot_cost["prior_seconds"] != ledger["reserved_pilot_seconds"]
+        or pilot_cost["prior_spend_reserve_usd"] != ledger["reserved_cumulative_usd"]
     ):
         raise ValueError("Planning ledger no longer matches the accepted source record")
-    return {
+    contract = {
         "schema_version": 1,
         "protocol": "cross_architecture_pilot_v1",
         "status": "prepared_not_run",
@@ -167,6 +191,18 @@ def build_contract(output, record, *, target_gpu, target_capability, rate=MAX_RA
             "Source cost and wall time are reported separately and included in project accounting, not amortized away.",
         ],
     }
+    if design is not None:
+        contract.update(
+            design=design,
+            protocol=design["protocol"],
+            interpretation=[
+                design["primary_comparison"],
+                design["secondary_comparison"],
+                "Each ratio uses independent held-out candidate medians. Below one favors the numerator.",
+                "Summarize the six seed ratios separately by workload. No generalization beyond these cases.",
+            ],
+        )
+    return contract
 
 
 def prepare(archive, output, *, target_gpu, target_capability, rate=MAX_RATE):
@@ -194,7 +230,7 @@ def prepare(archive, output, *, target_gpu, target_capability, rate=MAX_RATE):
 
 def verify_target_study(item, result, candidates, provenance, versions):
     case = item["case"]
-    warm = item["label"] == "tpe_warm"
+    warm = item["label"] in {"tpe_warm", "source_top3", "random_legal3"}
     meta = result["metadata"]
     expected = {
         "requested_budget": case["trials"],
@@ -237,13 +273,42 @@ def verify_target_study(item, result, candidates, provenance, versions):
             raise ValueError("Unexpected warm rank on a cold or nonqueued target trial")
 
 
+def pilot_comparisons(contract, reports):
+    comparisons = []
+    for case in contract["config"]["cases"]:
+        for seed in contract["config"]["seeds"]:
+            cold = reports[(case["id"], seed, "tpe")]
+            warm = reports[(case["id"], seed, "tpe_warm")]
+            cold_ms = cold["summary"]["candidate_median_ms"]
+            warm_ms = warm["summary"]["candidate_median_ms"]
+            comparisons.append(
+                {
+                    "case": case["id"],
+                    "seed": seed,
+                    "cold_confirmed_ms": cold_ms,
+                    "warm_confirmed_ms": warm_ms,
+                    "cold_over_warm_confirmed_ratio": cold_ms / warm_ms,
+                    "warm_regressed": warm_ms > cold_ms,
+                    "scope": "descriptive ratio of independent confirmation medians; not paired cold/warm CI",
+                }
+            )
+    return comparisons
+
+
 def verify_transfer(
-    source_archive, target_archive, contract_path, *, contract_sha256, target_sha256
+    source_archive,
+    target_archive,
+    contract_path,
+    *,
+    contract_sha256,
+    target_sha256,
+    initialization=False,
 ):
     # Explicit expected hashes bind verification to the reviewed contract and retrieved artifact.
     pinned(contract_path, contract_sha256)
     contract = read(contract_path)
     pinned(target_archive, target_sha256)
+    design = reviewed_design(source_archive) if initialization else None
     with source_evidence(source_archive) as (source, record):
         expected = build_contract(
             source,
@@ -251,6 +316,7 @@ def verify_transfer(
             target_gpu=contract["target"]["gpu"],
             target_capability=contract["target"]["capability"],
             rate=contract["budget"]["project_cumulative_estimate"]["gpu_hourly_usd"],
+            design=design,
         )
         if contract != expected:
             raise ValueError("Contract differs from the fixed reviewed pilot protocol")
@@ -259,6 +325,7 @@ def verify_transfer(
             suite="pilot",
             expected_gpu=contract["target"]["gpu"],
             transfer_sources=contract["sources"],
+            design=design,
         ) as (target, counts):
             manifest = read(target / "manifest.json")
             target_hardware = hardware(manifest["hardware"])
@@ -283,33 +350,26 @@ def verify_transfer(
                     target_hardware,
                     lambda params, w=workload: prune_reason(target_hardware, w.kernel, params, w.n),
                 )
-            trials, reports = [], {}
+            trials, reports, diagnostics = [], {}, {}
+            if initialization:
+                from runpod.initialization_analysis import comparisons as compare_initialization
+                from runpod.initialization_analysis import coverage
+                from runpod.initialization_runner import initialization as queue_for_arm
+
+                if manifest["versions"]["optuna"] != design["optuna"]:
+                    raise ValueError("Unexpected Optuna version")
             for item in contract["target_plan"]:
                 result = read(target / item["path"] / "result.json")
-                candidates, provenance = queues[item["case"]["id"]]
+                if initialization:
+                    candidates, provenance = queue_for_arm(item, queues, target_hardware)
+                    diagnostics[item["path"]] = coverage(result["trials"])
+                else:
+                    candidates, provenance = queues[item["case"]["id"]]
                 verify_target_study(item, result, candidates, provenance, manifest["versions"])
                 trials.extend(result["trials"])
                 reports[(item["case"]["id"], item["seed"], item["label"])] = read(
                     target / "confirmations" / item["path"] / "confirmation.json"
                 )
-            comparisons = []
-            for case in contract["config"]["cases"]:
-                for seed in contract["config"]["seeds"]:
-                    cold = reports[(case["id"], seed, "tpe")]
-                    warm = reports[(case["id"], seed, "tpe_warm")]
-                    cold_ms = cold["summary"]["candidate_median_ms"]
-                    warm_ms = warm["summary"]["candidate_median_ms"]
-                    comparisons.append(
-                        {
-                            "case": case["id"],
-                            "seed": seed,
-                            "cold_confirmed_ms": cold_ms,
-                            "warm_confirmed_ms": warm_ms,
-                            "cold_over_warm_confirmed_ratio": cold_ms / warm_ms,
-                            "warm_regressed": warm_ms > cold_ms,
-                            "scope": "descriptive ratio of independent confirmation medians; not paired cold/warm CI",
-                        }
-                    )
             return {
                 "schema_version": 1,
                 "status": "artifact_evidence_verified",
@@ -327,8 +387,21 @@ def verify_transfer(
                     state: sum(t["state"] == state for t in trials)
                     for state in ("COMPLETE", "FAIL", "PRUNED")
                 },
-                "enqueued_by_case": {case: len(queue[0]) for case, queue in queues.items()},
-                "comparisons": comparisons,
+                **(
+                    {
+                        **compare_initialization(design, reports),
+                        "protocol": design["protocol"],
+                        "design_sha256": manifest["design_sha256"],
+                        "versions": manifest["versions"],
+                        "queued_attempts": sum("warm_start_rank" in t["attrs"] for t in trials),
+                        "diagnostics": diagnostics,
+                    }
+                    if initialization
+                    else {
+                        "enqueued_by_case": {case: len(queue[0]) for case, queue in queues.items()},
+                        "comparisons": pilot_comparisons(contract, reports),
+                    }
+                ),
                 "budget_plan": contract["budget"],
                 "interpretation": contract["interpretation"],
             }

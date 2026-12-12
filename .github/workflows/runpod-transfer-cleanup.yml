@@ -15,22 +15,24 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      FAAC_INITIALIZATION_STUDY: '1'
     steps:
       - uses: actions/checkout@v4
         with:
           # Only same-repository manual main runs pass the job gate. Use their
           # exact policy/controller revision even if main advances during compute.
           ref: ${{ github.event.workflow_run.head_sha }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - name: Independently reconcile and delete the originating run's owned Pod
         env:
           RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
           ORIGIN_RUN_ID: ${{ github.event.workflow_run.id }}
           FAAC_ORIGIN_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           FAAC_CLEANUP_OBSERVER_RUN_ID: ${{ github.run_id }}
-        run: GITHUB_RUN_ID="$ORIGIN_RUN_ID" python -m runpod.paid_smoke cleanup --suite transfer
+        run: GITHUB_RUN_ID="$ORIGIN_RUN_ID" python3 -m runpod.paid_smoke cleanup --suite transfer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Install CPU evidence verifier after cleanup
         run: python -m pip install 'optuna==4.9.0'
       - name: Retrieve original evidence after independent absence is recorded
@@ -43,7 +45,7 @@ jobs:
           github-token: ${{ github.token }}
           path: original-transfer
       - name: Reverify archives and reconcile cumulative cost through independent absence
-        if: steps.original.outcome == 'success'
+        if: steps.original.outcome == 'success' && github.event.workflow_run.conclusion == 'success'
         env:
           ORIGIN_RUN_ID: ${{ github.event.workflow_run.id }}
           ORIGIN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}

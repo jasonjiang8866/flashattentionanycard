@@ -16,6 +16,20 @@ def _attempt(value):
     return isinstance(value, str) and re.fullmatch(r"[1-9][0-9]*", value) is not None
 
 
+def require_transfer_grant(limits):
+    """Enforce the reconciled floor at admission while retaining the old archive inputs."""
+    if limits.closed:
+        raise RuntimeError("Transfer execution approval is closed")
+    if (
+        limits.authorization == "faac-transfer-20261203-usd10-500m"
+        or not _epoch(limits.prior_usd)
+        or limits.prior_usd < 1.39
+        or type(limits.prior_seconds) is not int
+        or limits.prior_seconds < 3027
+    ):
+        raise RuntimeError("Future transfer grant requires a new ID and the reconciled reserve")
+
+
 def admission_window(limits, started, work_seconds):
     """Do not admit a run whose planned work and cleanup cross expiry."""
     if (
@@ -29,7 +43,7 @@ def admission_window(limits, started, work_seconds):
         raise ValueError("Transfer authorization cannot cover the planned work and cleanup")
 
 
-def cleanup_identity(origin_run_id, env):
+def cleanup_identity(origin_run_id, env, *, suite="transfer"):
     """Identify the observer separately from the originating run."""
     observer = env.get("FAAC_CLEANUP_OBSERVER_RUN_ID", origin_run_id)
     observer_attempt = env.get("GITHUB_RUN_ATTEMPT", "")
@@ -44,6 +58,7 @@ def cleanup_identity(origin_run_id, env):
     ):
         raise ValueError("Invalid transfer cleanup observer identity")
     return {
+        **({"receipt_schema_version": 2} if suite == "transfer" else {}),
         "origin_run_id": origin_run_id,
         "origin_run_attempt": origin_attempt,
         "observer_run_id": observer,
@@ -80,6 +95,8 @@ def receipt_window(
     ):
         raise ValueError("Transfer cleanup must be independently observed")
     common = {"origin_run_id": run_id, "origin_run_attempt": "1"}
+    if limits.suite == "transfer":
+        common["receipt_schema_version"] = 2
     for receipt, observer, attempt in (
         (original, run_id, "1"),
         (independent, observer_run_id, observer_run_attempt),

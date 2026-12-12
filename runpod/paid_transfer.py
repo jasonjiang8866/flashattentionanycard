@@ -13,7 +13,7 @@ from pathlib import Path
 
 from runpod import cross_gpu
 from runpod import paid_smoke as controller
-from runpod.provider import IMAGE, SOURCE, NoRedirect, finite
+from runpod.provider import IMAGE, REPOSITORY, SOURCE, NoRedirect, finite
 from runpod.transfer_safety import receipt_window, work_verified
 
 TARGET_GPU = "NVIDIA GeForce RTX 5090"
@@ -30,9 +30,17 @@ def inputs(directory):
 
 def prepare_contract(rate):
     paths = inputs(controller.OUT)
+    design = (
+        cross_gpu.reviewed_design(paths["source"]) if controller.initialization_mode() else None
+    )
     with cross_gpu.source_evidence(paths["source"]) as (source, record):
         contract = cross_gpu.build_contract(
-            source, record, target_gpu=TARGET_GPU, target_capability=TARGET_CAPABILITY, rate=rate
+            source,
+            record,
+            target_gpu=TARGET_GPU,
+            target_capability=TARGET_CAPABILITY,
+            rate=rate,
+            design=design,
         )
     # The CPU contract and paid controller must use exactly the same cumulative ledger.
     if contract["budget"]["project_cumulative_estimate"] != controller.quote(
@@ -40,6 +48,8 @@ def prepare_contract(rate):
     ):
         raise ValueError("Transfer policy and source planning ledger differ")
     data = cross_gpu.encode(contract)
+    if len(data) > MAX_CONTRACT:
+        raise ValueError("Transfer contract too large")
     temporary = paths["contract"].with_suffix(".tmp")
     temporary.write_bytes(data)
     temporary.replace(paths["contract"])
@@ -73,13 +83,25 @@ def worker_payload(evidence):
         or hashlib.sha256(driver).hexdigest() != evidence["transfer_worker_sha256"]
     ):
         raise ValueError("Injected worker changed after preflight")
-    # Inject both reviewed modules; the immutable image contains the unchanged workload.
+    setup = ""
+    if controller.initialization_mode():
+        runner = (controller.ROOT / "runpod/initialization_runner.py").read_bytes()
+        if hashlib.sha256(runner).hexdigest() != evidence["initialization_runner_sha256"]:
+            raise ValueError("Initialization runner changed after preflight")
+        setup = (
+            "from pathlib import Path;"
+            "m.INITIALIZATION_DRIVER=Path('/tmp/faac-transfer-input/runner.py');"
+            "m.INITIALIZATION_DRIVER.parent.mkdir(exist_ok=True);"
+            f"m.INITIALIZATION_DRIVER.write_bytes(base64.b64decode({base64.b64encode(runner).decode()!r}));"
+        )
+    # Inject only reviewed modules; the immutable image contains the unchanged workload.
     # Archive bytes go over the authenticated proxy, never through Pod environment fields.
     code = (
         "import base64,sys,types;"
         "m=types.ModuleType('faac_base_worker');sys.modules[m.__name__]=m;"
         f"exec(compile(base64.b64decode({base64.b64encode(base).decode()!r}),"
         "'paid_worker.py','exec'),m.__dict__);"
+        f"{setup}"
         f"exec(compile(base64.b64decode({base64.b64encode(driver).decode()!r}),"
         "'transfer_worker.py','exec'))"
     )
@@ -89,6 +111,8 @@ def worker_payload(evidence):
         "FAAC_CONTRACT_SHA": evidence["contract_sha256"],
         "FAAC_CONTRACT_BYTES": str(evidence["contract_bytes"]),
     }
+    if setup:
+        env["FAAC_INITIALIZATION_RUNNER_SHA"] = evidence["initialization_runner_sha256"]
     return code, env
 
 
@@ -167,7 +191,16 @@ def verify_result(directory, evidence, result):
         paths["contract"],
         contract_sha256=evidence["contract_sha256"],
         target_sha256=result["archive"]["sha256"],
+        initialization=controller.initialization_mode(),
     )
+    if controller.initialization_mode() and (
+        evidence.get("initialization_runner_sha256")
+        != cross_gpu.sha256(controller.ROOT / "runpod/initialization_runner.py")
+        or evidence.get("plan") != plan
+        or result.get("versions") != report["versions"]
+        or result.get("gpu_tests") != report["gpu_tests"]
+    ):
+        raise ValueError("Initialization driver, plan or measured environment mismatch")
     if report["target_hardware"] != result["hardware"]:
         raise ValueError("Worker and archive hardware differ")
     return report
@@ -188,6 +221,33 @@ def verify_download(evidence, result, *, state):
     )
 
 
+def verify_workflow_origin(run_id, controller_sha):
+    """Use the Actions event on the observer runner, outside the downloaded results."""
+    expected_ref = f"{REPOSITORY}/.github/workflows/runpod-transfer-cleanup.yml@refs/heads/main"
+    if (
+        os.environ.get("GITHUB_EVENT_NAME") != "workflow_run"
+        or os.environ.get("GITHUB_WORKFLOW_REF") != expected_ref
+        or not os.environ.get("GITHUB_EVENT_PATH")
+    ):
+        raise ValueError("Missing trusted cleanup workflow context")
+    event = cross_gpu.read(Path(os.environ["GITHUB_EVENT_PATH"]))
+    run = event.get("workflow_run") or {}
+    if (
+        event.get("action") != "completed"
+        or str(run.get("id")) != run_id
+        or type(run.get("run_attempt")) is not int
+        or run["run_attempt"] != 1
+        or run.get("path") != ".github/workflows/runpod-gpu-transfer.yml"
+        or run.get("event") != "workflow_dispatch"
+        or run.get("conclusion") != "success"
+        or run.get("head_sha") != controller_sha
+        or run.get("head_branch") != "main"
+        or (run.get("repository") or {}).get("full_name") != REPOSITORY
+        or (run.get("head_repository") or {}).get("full_name") != REPOSITORY
+    ):
+        raise ValueError("Originating workflow metadata mismatch")
+
+
 def finalize(origin, *, run_id, controller_sha):
     """Recheck archived evidence and combine original intent with fresh independent absence."""
     controller.save(
@@ -197,6 +257,7 @@ def finalize(origin, *, run_id, controller_sha):
         raise ValueError("Invalid originating Actions identity")
     if controller.git("rev-parse", "HEAD") != controller_sha:
         raise ValueError("Recovery must verify the originating controller revision")
+    verify_workflow_origin(run_id, controller_sha)
     state = cross_gpu.read(origin / "provision.json")
     evidence = cross_gpu.read(origin / "preflight.json")
     result = cross_gpu.read(origin / "result.json")
@@ -238,14 +299,19 @@ def finalize(origin, *, run_id, controller_sha):
     ):
         raise ValueError("Transfer intent/allocation/provenance mismatch")
     for cleanup in (original_cleanup, independent):
-        required = 3 if cleanup.get("creation_confirmed") is True else 8
+        unknown = cleanup.get("creation_initially_unknown")
+        required = (
+            8 if cleanup is independent or unknown or not cleanup.get("creation_confirmed") else 3
+        )
         if (
-            cleanup.get("status") != "verified_absent"
+            type(unknown) is not bool
+            or type(cleanup.get("creation_confirmed")) is not bool
+            or cleanup.get("status") != "verified_absent"
             or cleanup.get("name") != name
             or type(cleanup.get("consecutive_absent_checks")) is not int
             or cleanup["consecutive_absent_checks"] < required
             or not finite(cleanup.get("checked_epoch"), state["started_epoch"])
-            or cleanup["checked_epoch"] > time.time() + 300
+            or cleanup["checked_epoch"] > time.time()
         ):
             raise ValueError("Transfer cleanup evidence is missing, stale or unrelated")
     if independent["checked_epoch"] < original_cleanup["checked_epoch"]:
@@ -285,6 +351,7 @@ def finalize(origin, *, run_id, controller_sha):
         "run_id": run_id,
         "controller_sha": controller_sha,
         "authorization": limits.authorization,
+        "receipt_schema_version": 2,
         "verified_epoch": pending["verified_epoch"],
         "original_cleanup": original_cleanup,
         "independent_cleanup": independent,
