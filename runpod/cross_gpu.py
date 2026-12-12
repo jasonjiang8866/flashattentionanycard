@@ -108,11 +108,12 @@ def build_contract(output, record, *, target_gpu, target_capability, rate=MAX_RA
             "source_seed": SOURCE_SEED,
             "top_k": TOP_K,
         }
-    cost = quote(rate, suite="pilot")
+    pilot_cost = quote(rate, suite="pilot")
+    cost = quote(rate, suite="transfer")
     ledger = record["reconciliation"]
     if (
-        cost["prior_seconds"] != ledger["reserved_pilot_seconds"]
-        or cost["prior_spend_reserve_usd"] != ledger["reserved_cumulative_usd"]
+        pilot_cost["prior_seconds"] != ledger["reserved_pilot_seconds"]
+        or pilot_cost["prior_spend_reserve_usd"] != ledger["reserved_cumulative_usd"]
     ):
         raise ValueError("Planning ledger no longer matches the accepted source record")
     return {

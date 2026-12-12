@@ -105,6 +105,16 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
 
 
+def wait_for_suite(child, deadline):
+    """Subtract process startup from the same absolute worker cutoff."""
+    remaining = max(0.0, deadline - time.time())
+    code = child.wait(timeout=remaining)
+    if time.time() > deadline:
+        # wait(0) can return success for a child that already exited late.
+        raise subprocess.TimeoutExpired(child.args, remaining)
+    return code
+
+
 def work(prepare=None):
     global RESULT
     source = os.environ["FAAC_SOURCE_SHA"]
@@ -123,8 +133,8 @@ def work(prepare=None):
             raise RuntimeError("configuration_mismatch")
         if prepare is not None:
             result.update(prepare())
-        remaining = float(os.environ["FAAC_DEADLINE"]) - time.time()
-        if remaining < 60:
+        deadline = float(os.environ["FAAC_DEADLINE"])
+        if deadline - time.time() < 60:
             raise RuntimeError("startup_consumed_budget")
         # Exclusive marker prevents container restarts from rerunning the experiment.
         with Path("/tmp/faac-attempt-started").open("x") as f:
@@ -144,15 +154,16 @@ def work(prepare=None):
                 start_new_session=True,
             )
             try:
-                code = child.wait(timeout=remaining)
+                code = wait_for_suite(child, deadline)
             except subprocess.TimeoutExpired:
-                os.killpg(child.pid, signal.SIGTERM)
-                try:
-                    child.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    os.killpg(child.pid, signal.SIGKILL)
-                    child.wait()
                 result["status"] = "partial"
+                if child.poll() is None:
+                    os.killpg(child.pid, signal.SIGTERM)
+                    try:
+                        child.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(child.pid, signal.SIGKILL)
+                        child.wait()
                 raise RuntimeError("wall_time_limit") from None
         if code:
             raise RuntimeError("suite_failed")

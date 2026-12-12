@@ -13,7 +13,7 @@ from pathlib import Path
 
 from runpod import cross_gpu
 from runpod import paid_smoke as controller
-from runpod.provider import IMAGE, SOURCE, NoRedirect, finite
+from runpod.provider import IMAGE, REPOSITORY, SOURCE, NoRedirect, finite
 from runpod.transfer_safety import receipt_window, work_verified
 
 TARGET_GPU = "NVIDIA GeForce RTX 5090"
@@ -184,6 +184,33 @@ def verify_download(evidence, result, *, state):
     )
 
 
+def verify_workflow_origin(run_id, controller_sha):
+    """Use the Actions event on the observer runner, outside the downloaded results."""
+    expected_ref = f"{REPOSITORY}/.github/workflows/runpod-transfer-cleanup.yml@refs/heads/main"
+    if (
+        os.environ.get("GITHUB_EVENT_NAME") != "workflow_run"
+        or os.environ.get("GITHUB_WORKFLOW_REF") != expected_ref
+        or not os.environ.get("GITHUB_EVENT_PATH")
+    ):
+        raise ValueError("Missing trusted cleanup workflow context")
+    event = cross_gpu.read(Path(os.environ["GITHUB_EVENT_PATH"]))
+    run = event.get("workflow_run") or {}
+    if (
+        event.get("action") != "completed"
+        or str(run.get("id")) != run_id
+        or type(run.get("run_attempt")) is not int
+        or run["run_attempt"] != 1
+        or run.get("path") != ".github/workflows/runpod-gpu-transfer.yml"
+        or run.get("event") != "workflow_dispatch"
+        or run.get("conclusion") != "success"
+        or run.get("head_sha") != controller_sha
+        or run.get("head_branch") != "main"
+        or (run.get("repository") or {}).get("full_name") != REPOSITORY
+        or (run.get("head_repository") or {}).get("full_name") != REPOSITORY
+    ):
+        raise ValueError("Originating workflow metadata mismatch")
+
+
 def finalize(origin, *, run_id, controller_sha):
     """Recheck archived evidence and combine original intent with fresh independent absence."""
     controller.save(
@@ -193,6 +220,7 @@ def finalize(origin, *, run_id, controller_sha):
         raise ValueError("Invalid originating Actions identity")
     if controller.git("rev-parse", "HEAD") != controller_sha:
         raise ValueError("Recovery must verify the originating controller revision")
+    verify_workflow_origin(run_id, controller_sha)
     state = cross_gpu.read(origin / "provision.json")
     evidence = cross_gpu.read(origin / "preflight.json")
     result = cross_gpu.read(origin / "result.json")
@@ -234,14 +262,19 @@ def finalize(origin, *, run_id, controller_sha):
     ):
         raise ValueError("Transfer intent/allocation/provenance mismatch")
     for cleanup in (original_cleanup, independent):
-        required = 3 if cleanup.get("creation_confirmed") is True else 8
+        unknown = cleanup.get("creation_initially_unknown")
+        required = (
+            8 if cleanup is independent or unknown or not cleanup.get("creation_confirmed") else 3
+        )
         if (
-            cleanup.get("status") != "verified_absent"
+            type(unknown) is not bool
+            or type(cleanup.get("creation_confirmed")) is not bool
+            or cleanup.get("status") != "verified_absent"
             or cleanup.get("name") != name
             or type(cleanup.get("consecutive_absent_checks")) is not int
             or cleanup["consecutive_absent_checks"] < required
             or not finite(cleanup.get("checked_epoch"), state["started_epoch"])
-            or cleanup["checked_epoch"] > time.time() + 300
+            or cleanup["checked_epoch"] > time.time()
         ):
             raise ValueError("Transfer cleanup evidence is missing, stale or unrelated")
     if independent["checked_epoch"] < original_cleanup["checked_epoch"]:
@@ -281,6 +314,7 @@ def finalize(origin, *, run_id, controller_sha):
         "run_id": run_id,
         "controller_sha": controller_sha,
         "authorization": limits.authorization,
+        "receipt_schema_version": 2,
         "verified_epoch": pending["verified_epoch"],
         "original_cleanup": original_cleanup,
         "independent_cleanup": independent,
