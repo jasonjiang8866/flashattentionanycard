@@ -43,7 +43,7 @@ def admission_window(limits, started, work_seconds):
         raise ValueError("Transfer authorization cannot cover the planned work and cleanup")
 
 
-def cleanup_identity(origin_run_id, env):
+def cleanup_identity(origin_run_id, env, *, suite="transfer"):
     """Identify the observer separately from the originating run."""
     observer = env.get("FAAC_CLEANUP_OBSERVER_RUN_ID", origin_run_id)
     observer_attempt = env.get("GITHUB_RUN_ATTEMPT", "")
@@ -58,7 +58,7 @@ def cleanup_identity(origin_run_id, env):
     ):
         raise ValueError("Invalid transfer cleanup observer identity")
     return {
-        "receipt_schema_version": 2,
+        **({"receipt_schema_version": 2} if suite == "transfer" else {}),
         "origin_run_id": origin_run_id,
         "origin_run_attempt": origin_attempt,
         "observer_run_id": observer,
@@ -67,6 +67,10 @@ def cleanup_identity(origin_run_id, env):
 
 
 def absence_checks(*, suite, has_pod_id, has_intent):
+    # A late discovery on a fresh MiniMind recovery must still be followed
+    # by eight consecutive inventory observations after deletion.
+    if suite == "minimind":
+        return 8
     # A fresh recovery runner has no provision.json: treat it like unknown create.
     return 8 if not has_pod_id and (suite == "transfer" or has_intent) else 3
 
@@ -90,7 +94,9 @@ def receipt_window(
         or not _attempt(observer_run_attempt)
     ):
         raise ValueError("Transfer cleanup must be independently observed")
-    common = {"receipt_schema_version": 2, "origin_run_id": run_id, "origin_run_attempt": "1"}
+    common = {"origin_run_id": run_id, "origin_run_attempt": "1"}
+    if limits.suite == "transfer":
+        common["receipt_schema_version"] = 2
     for receipt, observer, attempt in (
         (original, run_id, "1"),
         (independent, observer_run_id, observer_run_attempt),

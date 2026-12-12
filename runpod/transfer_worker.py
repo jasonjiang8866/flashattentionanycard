@@ -36,16 +36,21 @@ def input_spec(label):
 
 
 class Handler(base.Handler):
+    labels = {"source", "contract"}
+
+    def spec(self, label):
+        return input_spec(label)
+
     def do_POST(self):
         if not hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + base.TOKEN):
             self.send_error(403)
             return
-        if self.path not in {"/source", "/contract"}:
+        if self.path not in {"/" + label for label in self.labels}:
             self.send_error(404)
             return
         label = self.path[1:]
         try:
-            path, size, digest = input_spec(label)
+            path, size, digest = self.spec(label)
             if self.headers.get("Transfer-Encoding") or self.headers.get_all("Content-Length") != [
                 str(size)
             ]:
@@ -70,7 +75,7 @@ class Handler(base.Handler):
                     if label not in RECEIVED:
                         temporary.replace(path)
                         RECEIVED.add(label)
-                    if RECEIVED == {"source", "contract"}:
+                    if RECEIVED == self.labels:
                         READY.set()
                 finally:
                     temporary.unlink(missing_ok=True)

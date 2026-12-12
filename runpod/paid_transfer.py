@@ -119,6 +119,10 @@ def worker_payload(evidence):
 def deliver_inputs(url, token, deadline):
     evidence = cross_gpu.read(controller.OUT / "preflight.json")
     paths = bound_inputs(controller.OUT, evidence)
+    deliver_files(url, token, deadline, paths)
+
+
+def deliver_files(url, token, deadline, paths):
     opener = urllib.request.build_opener(NoRedirect)
     for label, path in paths.items():
         data = path.read_bytes()

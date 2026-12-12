@@ -52,6 +52,18 @@ class InitializationExecutionTests(unittest.TestCase):
             self.assertIs(controller.policy("transfer"), controller.TRANSFER)
             self.assertEqual(controller.workload_plan("transfer")["studies"], 16)
 
+    def test_shared_controller_keeps_minimind_admission_and_receipts_separate(self):
+        from runpod.transfer_safety import cleanup_identity
+
+        self.assertIs(controller.policy("minimind"), controller.MINIMIND)
+        self.assertNotEqual(controller.MINIMIND.marker, controller.INITIALIZATION.marker)
+        self.assertEqual(controller.workload_plan("minimind")["suite"], "minimind")
+        env = {"GITHUB_RUN_ATTEMPT": "1"}
+        self.assertNotIn("receipt_schema_version", cleanup_identity("123", env, suite="minimind"))
+        self.assertEqual(
+            cleanup_identity("123", env, suite="transfer")["receipt_schema_version"], 2
+        )
+
     def test_order_and_queues_are_bound_to_frozen_bytes(self):
         self.assertEqual(len({item["path"] for item in self.plan}), 36)
         self.assertEqual(sum(len(item["queue"]) for item in self.plan), 72)

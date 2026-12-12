@@ -66,6 +66,23 @@ TRANSFER = replace(
     closed=True,
 )
 
+# Separate MiniMind authorization on 2026-12-12. Retain the project ledger as a
+# conservative reserve. A single 30-minute allocation suffices for two shapes.
+MINIMIND = PaidPolicy(
+    suite="minimind",
+    authorization="faac-minimind-20261212-4090",
+    expires=1799625600,  # 2027-01-11 UTC, inside the marker retention window
+    approved_usd=10,
+    prior_usd=1.39,
+    unallocated_usd=1,
+    total_seconds=1000 * 60,
+    prior_seconds=3027,
+    max_work_seconds=30 * 60,
+    cleanup_seconds=10 * 60,
+    transfer_seconds=120,
+    min_work_seconds=10 * 60,
+)
+
 # Separate, closed proposal for the frozen six-seed comparison. Preserve both
 # historical policies so that their original receipts remain reproducible.
 INITIALIZATION = replace(
