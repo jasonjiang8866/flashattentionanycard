@@ -30,9 +30,17 @@ def inputs(directory):
 
 def prepare_contract(rate):
     paths = inputs(controller.OUT)
+    design = (
+        cross_gpu.reviewed_design(paths["source"]) if controller.initialization_mode() else None
+    )
     with cross_gpu.source_evidence(paths["source"]) as (source, record):
         contract = cross_gpu.build_contract(
-            source, record, target_gpu=TARGET_GPU, target_capability=TARGET_CAPABILITY, rate=rate
+            source,
+            record,
+            target_gpu=TARGET_GPU,
+            target_capability=TARGET_CAPABILITY,
+            rate=rate,
+            design=design,
         )
     # The CPU contract and paid controller must use exactly the same cumulative ledger.
     if contract["budget"]["project_cumulative_estimate"] != controller.quote(
@@ -40,6 +48,8 @@ def prepare_contract(rate):
     ):
         raise ValueError("Transfer policy and source planning ledger differ")
     data = cross_gpu.encode(contract)
+    if len(data) > MAX_CONTRACT:
+        raise ValueError("Transfer contract too large")
     temporary = paths["contract"].with_suffix(".tmp")
     temporary.write_bytes(data)
     temporary.replace(paths["contract"])
@@ -73,13 +83,25 @@ def worker_payload(evidence):
         or hashlib.sha256(driver).hexdigest() != evidence["transfer_worker_sha256"]
     ):
         raise ValueError("Injected worker changed after preflight")
-    # Inject both reviewed modules; the immutable image contains the unchanged workload.
+    setup = ""
+    if controller.initialization_mode():
+        runner = (controller.ROOT / "runpod/initialization_runner.py").read_bytes()
+        if hashlib.sha256(runner).hexdigest() != evidence["initialization_runner_sha256"]:
+            raise ValueError("Initialization runner changed after preflight")
+        setup = (
+            "from pathlib import Path;"
+            "m.INITIALIZATION_DRIVER=Path('/tmp/faac-transfer-input/runner.py');"
+            "m.INITIALIZATION_DRIVER.parent.mkdir(exist_ok=True);"
+            f"m.INITIALIZATION_DRIVER.write_bytes(base64.b64decode({base64.b64encode(runner).decode()!r}));"
+        )
+    # Inject only reviewed modules; the immutable image contains the unchanged workload.
     # Archive bytes go over the authenticated proxy, never through Pod environment fields.
     code = (
         "import base64,sys,types;"
         "m=types.ModuleType('faac_base_worker');sys.modules[m.__name__]=m;"
         f"exec(compile(base64.b64decode({base64.b64encode(base).decode()!r}),"
         "'paid_worker.py','exec'),m.__dict__);"
+        f"{setup}"
         f"exec(compile(base64.b64decode({base64.b64encode(driver).decode()!r}),"
         "'transfer_worker.py','exec'))"
     )
@@ -89,6 +111,8 @@ def worker_payload(evidence):
         "FAAC_CONTRACT_SHA": evidence["contract_sha256"],
         "FAAC_CONTRACT_BYTES": str(evidence["contract_bytes"]),
     }
+    if setup:
+        env["FAAC_INITIALIZATION_RUNNER_SHA"] = evidence["initialization_runner_sha256"]
     return code, env
 
 
@@ -163,7 +187,16 @@ def verify_result(directory, evidence, result):
         paths["contract"],
         contract_sha256=evidence["contract_sha256"],
         target_sha256=result["archive"]["sha256"],
+        initialization=controller.initialization_mode(),
     )
+    if controller.initialization_mode() and (
+        evidence.get("initialization_runner_sha256")
+        != cross_gpu.sha256(controller.ROOT / "runpod/initialization_runner.py")
+        or evidence.get("plan") != plan
+        or result.get("versions") != report["versions"]
+        or result.get("gpu_tests") != report["gpu_tests"]
+    ):
+        raise ValueError("Initialization driver, plan or measured environment mismatch")
     if report["target_hardware"] != result["hardware"]:
         raise ValueError("Worker and archive hardware differ")
     return report

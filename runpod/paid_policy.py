@@ -65,3 +65,18 @@ TRANSFER = replace(
     reconciled_markers=(("47496660836", 15923096632),),
     closed=True,
 )
+
+# Separate, closed proposal for the frozen six-seed comparison. Preserve both
+# historical policies so that their original receipts remain reproducible.
+INITIALIZATION = replace(
+    TRANSFER,
+    authorization="faac-init-20261212-5090",
+    expires=0,
+    prior_usd=1.39,
+    prior_seconds=3027,
+    approved_usd=5.39,
+    total_seconds=3027 + 130 * 60,
+    unallocated_usd=0.50,
+    reconciled_markers=(),
+    closed=True,
+)

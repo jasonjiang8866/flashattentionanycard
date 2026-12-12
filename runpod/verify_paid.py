@@ -18,7 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @contextmanager
-def _verified_archive(archive, *, suite="smoke", expected_gpu=None, transfer_sources=None):
+def _verified_archive(
+    archive, *, suite="smoke", expected_gpu=None, transfer_sources=None, design=None
+):
     """Shared structural gates; transfer callers must additionally verify warm provenance."""
     if suite not in {"smoke", "pilot"}:
         raise ValueError("Unsupported paid suite")
@@ -62,7 +64,14 @@ def _verified_archive(archive, *, suite="smoke", expected_gpu=None, transfer_sou
         if not actual or actual != checksums:
             raise RuntimeError("Result member checksum mismatch")
         config = load_config(suite)
-        plan = make_plan(config, with_transfer=transfer_sources is not None)
+        if design is not None:
+            from runpod.initialization_runner import DESIGN_SHA256, studies
+
+            if transfer_sources is None:
+                raise ValueError("Initialization requires the verified transfer source")
+            plan = studies(design, config)
+        else:
+            plan = make_plan(config, with_transfer=transfer_sources is not None)
         if json.loads((output / "plan.json").read_text()) != plan:
             raise RuntimeError("Unexpected study plan")
         state = json.loads((output / "status.json").read_text())
@@ -73,7 +82,7 @@ def _verified_archive(archive, *, suite="smoke", expected_gpu=None, transfer_sou
             or state.get("completed_studies") != len(plan)
         ):
             raise RuntimeError("Incomplete GPU results")
-        validate_junit(output / "gpu-tests.xml")
+        gpu_tests = validate_junit(output / "gpu-tests.xml")
         manifest = json.loads((output / "manifest.json").read_text())
         fingerprint = hashlib.sha256()
         code_root = ROOT / "bo_kernel_tuner"
@@ -83,6 +92,13 @@ def _verified_archive(archive, *, suite="smoke", expected_gpu=None, transfer_sou
                 fingerprint.update(path.read_bytes())
         if (
             manifest.get("source_revision") != SOURCE
+            or (
+                design is not None
+                and (
+                    manifest.get("design_sha256") != DESIGN_SHA256
+                    or state.get("gpu_test_count") != gpu_tests
+                )
+            )
             or manifest.get("config") != config
             or manifest.get("sources") != (transfer_sources if transfer_sources is not None else {})
             or manifest.get("code_fingerprint") != fingerprint.hexdigest()
@@ -106,7 +122,9 @@ def _verified_archive(archive, *, suite="smoke", expected_gpu=None, transfer_sou
                 "workload": w.signature(),
                 "hardware": manifest["hardware"],
                 "search_space": space,
-                "method": "tpe" if item["label"] == "tpe_warm" else item["label"],
+                "method": "tpe"
+                if design is not None or item["label"] == "tpe_warm"
+                else item["label"],
                 "seed": item["seed"],
                 "budget": min(case["trials"], grid_size(space)),
                 "measurement": asdict(Measurement(**config["measurement"])),
@@ -120,6 +138,10 @@ def _verified_archive(archive, *, suite="smoke", expected_gpu=None, transfer_sou
                 ] != list(range(expected["budget"])):
                     raise RuntimeError("Pilot did not consume the declared equal attempt budget")
         confirmation_counts = verify_confirmations(output, plan, manifest, state)
+        if design is not None:
+            # Arm-specific comparisons replace the historical four-method figures.
+            yield output, {**confirmation_counts, "gpu_tests": gpu_tests}
+            return
         for case in config["cases"]:
             folder = output / "figures" / case["id"]
             for name in (

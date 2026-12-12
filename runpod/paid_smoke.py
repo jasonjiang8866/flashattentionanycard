@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from runpod.paid_policy import PILOT, TRANSFER, PaidPolicy
+from runpod.paid_policy import INITIALIZATION, PILOT, TRANSFER, PaidPolicy
 from runpod.provider import (
     IMAGE,
     MIG,
@@ -92,9 +92,14 @@ RECONCILED_MARKERS = {
 PRIOR_SPEND_RESERVE = 0.41
 
 
+def initialization_mode():
+    # Fixed by the paired workflows, never a dispatch input or artifact field.
+    return os.environ.get("FAAC_INITIALIZATION_STUDY") == "1"
+
+
 def policy(suite="smoke"):
     if suite == "transfer":
-        return TRANSFER
+        return INITIALIZATION if initialization_mode() else TRANSFER
     if suite == "pilot":
         return PILOT
     if suite != "smoke":
@@ -121,7 +126,13 @@ def workload_plan(suite):
 
     policy(suite)  # Only reviewed configurations, never an arbitrary path.
     config = load_config("pilot" if suite == "transfer" else suite)
-    plan = make_plan(config, with_transfer=suite == "transfer")
+    if suite == "transfer" and initialization_mode():
+        from runpod.initialization_runner import studies
+        from runpod.plan_initialization import FROZEN
+
+        plan = studies(json.loads(FROZEN.read_text()), config)
+    else:
+        plan = make_plan(config, with_transfer=suite == "transfer")
     return {
         "suite": suite,
         "studies": len(plan),
@@ -221,6 +232,10 @@ def provenance(*, suite="smoke"):
         "worker_sha256": hashlib.sha256((ROOT / "runpod/paid_worker.py").read_bytes()).hexdigest(),
     }
     if suite == "transfer":
+        if initialization_mode():
+            evidence["initialization_runner_sha256"] = hashlib.sha256(
+                (ROOT / "runpod/initialization_runner.py").read_bytes()
+            ).hexdigest()
         evidence["transfer_worker_sha256"] = hashlib.sha256(
             (ROOT / "runpod/transfer_worker.py").read_bytes()
         ).hexdigest()
@@ -327,6 +342,10 @@ def authorization_guard(*, require_marker=True, suite="smoke", work_seconds=None
     limits = policy(suite)
     if suite == "transfer":
         require_transfer_grant(limits)
+        if initialization_mode() and os.environ.get("GITHUB_WORKFLOW_REF") != (
+            f"{REPOSITORY}/.github/workflows/runpod-gpu-transfer.yml@refs/heads/main"
+        ):
+            raise RuntimeError("Initialization requires the reviewed transfer workflow")
     elif limits.closed:
         raise RuntimeError("This paid authorization is closed after acceptance")
     run = identity()
@@ -722,7 +741,7 @@ def launch(api, *, suite="smoke"):
                         "complete",
                     }
                     or re.fullmatch(
-                        r"(?:confirmations/)?cases/[a-z0-9_]+/(?:grid|random|tpe|tpe_warm)-seed-[0-9]+",
+                        r"(?:confirmations/)?cases/[a-z0-9_]+/(?:grid|random|tpe|tpe_warm|cold|source_top3|random_legal3)-seed-[0-9]+",
                         phase,
                     )
                 ):
