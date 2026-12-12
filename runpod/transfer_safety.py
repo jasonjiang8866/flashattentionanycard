@@ -52,6 +52,10 @@ def cleanup_identity(origin_run_id, env):
 
 
 def absence_checks(*, suite, has_pod_id, has_intent):
+    # A late discovery on a fresh MiniMind recovery must still be followed
+    # by eight consecutive inventory observations after deletion.
+    if suite == "minimind":
+        return 8
     # A fresh recovery runner has no provision.json: treat it like unknown create.
     return 8 if not has_pod_id and (suite == "transfer" or has_intent) else 3
 
