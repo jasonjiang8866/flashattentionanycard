@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_paid_transfer:
-        description: 'Completed authorization is closed; false performs read-only preflight'
+        description: 'Completed authorization is closed; false prints the offline plan'
         type: boolean
         required: true
         default: false
@@ -40,7 +40,11 @@ jobs:
           CONFIRM_PAID: ${{ inputs.confirm_paid_transfer }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: python -m runpod.paid_smoke authorize --suite transfer
+      - name: Show offline plan
+        if: inputs.confirm_paid_transfer == false
+        run: python -m runpod.paid_smoke plan --suite transfer
       - name: Retrieve the accepted source evidence (hash checked before provider access)
+        if: inputs.confirm_paid_transfer
         uses: actions/download-artifact@v4
         with:
           name: runpod-gpu-pilot-46254063829-1
@@ -48,9 +52,18 @@ jobs:
           github-token: ${{ github.token }}
           path: runpod-results/source
       - name: Live read-only target and budget preflight
+        if: inputs.confirm_paid_transfer
         env:
           RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
         run: python -m runpod.paid_smoke preflight --suite transfer
+      - name: Recheck main, marker ledger and time remaining after preflight
+        id: admission
+        if: inputs.confirm_paid_transfer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIRM_PAID: ${{ inputs.confirm_paid_transfer }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: python -m runpod.paid_smoke authorize --suite transfer
       - name: Consume the one-off authorization before any create request
         if: inputs.confirm_paid_transfer && github.run_attempt == 1
         run: |
@@ -59,7 +72,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: inputs.confirm_paid_transfer && github.run_attempt == 1
         with:
-          name: runpod-authorization-faac-transfer-20261203-usd10-500m
+          name: ${{ steps.admission.outputs.marker }}
           path: runpod-authorization/
           retention-days: 90
           if-no-files-found: error
