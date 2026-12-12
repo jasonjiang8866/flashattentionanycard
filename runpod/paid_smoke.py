@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from runpod.paid_policy import PILOT, TRANSFER, PaidPolicy
+from runpod.paid_policy import MINIMIND, PILOT, TRANSFER, PaidPolicy
 from runpod.provider import (
     IMAGE,
     MIG,
@@ -88,6 +88,8 @@ PRIOR_SPEND_RESERVE = 0.41
 
 
 def policy(suite="smoke"):
+    if suite == "minimind":
+        return MINIMIND
     if suite == "transfer":
         return TRANSFER
     if suite == "pilot":
@@ -115,6 +117,10 @@ def workload_plan(suite):
     from runpod.launch import load_config, make_plan
 
     policy(suite)  # Only reviewed configurations, never an arbitrary path.
+    if suite == "minimind":
+        from runpod.paid_minimind import PLAN
+
+        return dict(PLAN)
     config = load_config("pilot" if suite == "transfer" else suite)
     plan = make_plan(config, with_transfer=suite == "transfer")
     return {
@@ -204,6 +210,10 @@ def provenance(*, suite="smoke"):
     )
     if changed:
         raise RuntimeError("Current workload differs from pinned image; review image/source pin")
+    if suite == "minimind":
+        from runpod.paid_minimind import provenance as minimind_provenance
+
+        return minimind_provenance(head)
     evidence = {
         "controller_sha": head,
         "image_source_sha": SOURCE,
@@ -235,8 +245,14 @@ def preflight(api, *, suite="smoke"):
     if any(p.get("env", {}).get(OWNER) == REPOSITORY for p in pods):
         raise RuntimeError("An owned Pod already exists; cleanup and inspect before launch")
     choices, catalog = [], []
-    for name in (paid_transfer.TARGET_GPU,) if suite == "transfer" else GPUS:
-        minimum_cuda = MIN_CUDA_BY_GPU[name]
+    targets = MIN_CUDA_BY_GPU
+    if suite == "transfer":
+        targets = {paid_transfer.TARGET_GPU: MIN_CUDA_BY_GPU[paid_transfer.TARGET_GPU]}
+    elif suite == "minimind":
+        from runpod.paid_minimind import TARGET
+
+        targets = {TARGET: "12.8"}
+    for name, minimum_cuda in targets.items():
         entry = {"gpu": name, "min_cuda_version": minimum_cuda, "rate": None, "regions": []}
         try:
             data = api.call(
@@ -291,16 +307,16 @@ def preflight(api, *, suite="smoke"):
         read_only=True,
         catalog=catalog,
         gpu=name,
-        min_cuda_version=MIN_CUDA_BY_GPU[name],
+        min_cuda_version=targets[name],
         regions=regions,
         cost=cost,
         budget=budget(
             api,
             reserve=(limits.approved_usd - limits.prior_usd)
-            if suite in {"pilot", "transfer"}
+            if suite in {"pilot", "transfer", "minimind"}
             else max(1, rate + DISK_HOURLY),
             horizon_hours=(cost["work_seconds"] + limits.cleanup_seconds) / 3600
-            if suite in {"pilot", "transfer"}
+            if suite in {"pilot", "transfer", "minimind"}
             else 1,
         ),
         plan=workload_plan(suite),
@@ -309,6 +325,8 @@ def preflight(api, *, suite="smoke"):
         else "lowest_available_approved_rate",
         checked_epoch=time.time(),
     )
+    if suite == "minimind":
+        evidence["selection_reason"] = "authorized_4090_only"
     if suite == "transfer":
         evidence.update(paid_transfer.prepare_contract(rate))
         evidence["selection_reason"] = "fixed_reviewed_cross_architecture_target"
@@ -371,7 +389,7 @@ def authorization_guard(*, require_marker=True, suite="smoke", work_seconds=None
         raise RuntimeError("Incomplete authorization ledger")
     if require_marker and not marker_seen:
         raise RuntimeError("Authorization marker must be uploaded before create")
-    if suite == "transfer" and work_seconds is not None:
+    if suite in {"transfer", "minimind"} and work_seconds is not None:
         admission_window(limits, time.time(), work_seconds)
 
 
@@ -402,7 +420,7 @@ def cleanup(api, *, suite="smoke"):
         raise RuntimeError("Cleanup state does not belong to this run/authorization")
     absent_checks = 0
     # Fresh transfer recovery has no local intent; allow late creation and deletion.
-    attempts = 16 if suite == "transfer" else 8
+    attempts = 16 if suite in {"transfer", "minimind"} else 8
     for attempt in range(attempts):
         pods = api.listing("/pods", "pods")
         matches = [
@@ -427,7 +445,7 @@ def cleanup(api, *, suite="smoke"):
                     "consecutive_absent_checks": absent_checks,
                     "creation_confirmed": bool(state.get("pod_id")),
                 }
-                if suite == "transfer":
+                if suite in {"transfer", "minimind"}:
                     evidence.update(cleanup_identity(run, os.environ))
                 if "started_epoch" in state:
                     elapsed = max(0, time.time() - state["started_epoch"])
@@ -464,7 +482,7 @@ def cleanup(api, *, suite="smoke"):
                         raise RuntimeError("Invalid recovered start time")
                     recovered_cost = quote(float(matches[0]["env"]["FAAC_RATE"]), suite=suite)
                 except (KeyError, TypeError, ValueError, RuntimeError):
-                    if suite != "transfer":
+                    if suite not in {"transfer", "minimind"}:
                         raise
                     # Ownership is established; invalid billing data cannot block deletion.
                     state["recovered_intent_invalid"] = True
@@ -532,18 +550,30 @@ def launch(api, *, suite="smoke"):
     plan = workload_plan(suite)
     authorization_guard(suite=suite)
     evidence = preflight(api, suite=suite)
+    experiment = None
     if suite == "transfer":
-        from runpod import paid_transfer
+        from runpod import paid_transfer as experiment
+    elif suite == "minimind":
+        from runpod import paid_minimind as experiment
 
-        worker_code, transfer_env = paid_transfer.worker_payload(evidence)
+    if experiment:
+        code, worker_env = experiment.worker_payload(evidence)
         # Recheck admission after preflight and source verification.
         authorization_guard(suite=suite, work_seconds=evidence["cost"]["work_seconds"])
+    else:
+        worker = base64.b64encode((ROOT / "runpod/paid_worker.py").read_bytes()).decode()
+        code = (
+            "import base64;exec(compile(base64.b64decode("
+            + repr(worker)
+            + "),'paid_worker.py','exec'))"
+        )
+        worker_env = {}
     run = identity()
     token = secrets.token_urlsafe(32)
     print("::add-mask::" + token, flush=True)
     started = time.time()
     deadline = started + evidence["cost"]["work_seconds"]
-    if suite == "transfer":
+    if experiment:
         admission_window(limits, started, evidence["cost"]["work_seconds"])
     state = {
         "name": limits.authorization + "-" + run,
@@ -553,6 +583,10 @@ def launch(api, *, suite="smoke"):
         "cost": evidence["cost"],
         "pod_id": None,
     }
+    if suite == "minimind":
+        state.update(
+            controller_sha=evidence["controller_sha"], config_sha256=evidence["config_sha256"]
+        )
     if suite == "transfer":
         state.update(
             controller_sha=evidence["controller_sha"],
@@ -561,14 +595,6 @@ def launch(api, *, suite="smoke"):
         )
     save("provision.json", state)  # durable intent BEFORE the only create request
     print("Phase: allocation/image startup; work deadline includes this time", flush=True)
-    worker = base64.b64encode((ROOT / "runpod/paid_worker.py").read_bytes()).decode()
-    code = (
-        "import base64;exec(compile(base64.b64decode("
-        + repr(worker)
-        + "),'paid_worker.py','exec'))"
-    )
-    if suite == "transfer":
-        code = worker_code
     payload = {
         "name": state["name"],
         "image": IMAGE,
@@ -579,7 +605,7 @@ def launch(api, *, suite="smoke"):
             "count": 1,
             "minRamPerGpu": 16,
             "minVcpuCountPerGpu": 4,
-            "minCudaVersion": MIN_CUDA_BY_GPU[evidence["gpu"]],
+            "minCudaVersion": evidence.get("min_cuda_version", MIN_CUDA_BY_GPU[evidence["gpu"]]),
         },
         "dataCenterIds": evidence["regions"],
         "startSsh": False,
@@ -600,13 +626,12 @@ def launch(api, *, suite="smoke"):
             "FAAC_RATE": str(evidence["cost"]["gpu_hourly_usd"]),
         },
     }
-    if suite == "transfer":
-        payload["env"].update(transfer_env)
+    payload["env"].update(worker_env)
     handlers = {
         s: signal.signal(s, interrupt) for s in (signal.SIGALRM, signal.SIGTERM, signal.SIGINT)
     }
     try:
-        if suite == "transfer":
+        if experiment:
             remaining = deadline - time.time()
             if remaining <= 0:
                 raise Deadline("Work deadline reached before create")
@@ -648,8 +673,8 @@ def launch(api, *, suite="smoke"):
             },
         )
         url = "https://" + pod_id + "-8888.proxy.runpod.net"
-        if suite == "transfer":
-            paid_transfer.deliver_inputs(url, token, deadline - limits.transfer_seconds)
+        if experiment:
+            experiment.deliver_inputs(url, token, deadline - limits.transfer_seconds)
         previous_progress = None
         while time.time() < deadline - 35:
             try:
@@ -687,6 +712,9 @@ def launch(api, *, suite="smoke"):
             if result.get("status") in {"accepted", "rejected", "partial"}:
                 # Worker returns only explicit evidence fields, never its environment.
                 save("result.json", result)
+                if suite == "minimind":
+                    experiment.verify_download(evidence, result, state=state)
+                    return
                 if result.get("archive"):
                     print("Phase: result transfer and independent CPU verification", flush=True)
                     download(
@@ -712,7 +740,7 @@ def launch(api, *, suite="smoke"):
                 from runpod.verify_paid import verify_archive
 
                 if suite == "transfer":
-                    paid_transfer.verify_download(evidence, result, state=state)
+                    experiment.verify_download(evidence, result, state=state)
                     return
                 confirmation_counts = verify_archive(
                     OUT / f"{suite}.tar.gz", suite=suite, expected_gpu=evidence["gpu"]
@@ -735,7 +763,9 @@ def launch(api, *, suite="smoke"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("plan", "authorize", "preflight", "run", "cleanup"))
-    parser.add_argument("--suite", choices=("smoke", "pilot", "transfer"), default="smoke")
+    parser.add_argument(
+        "--suite", choices=("smoke", "pilot", "transfer", "minimind"), default="smoke"
+    )
     parser.add_argument("--rate", type=float, default=MAX_RATE, help="Hypothetical plan rate only")
     args = parser.parse_args()
     if args.mode == "plan":

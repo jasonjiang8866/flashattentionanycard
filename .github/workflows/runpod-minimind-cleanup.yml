@@ -1,0 +1,61 @@
+name: RunPod MiniMind-3 cleanup and acceptance
+on:
+  workflow_run:
+    workflows: ['RunPod MiniMind-3 RTX 4090 prefill']
+    types: [completed]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  cleanup:
+    if: >-
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.repository.full_name == github.repository &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Only same-repository manual main runs pass the job gate. Use their
+          # exact policy/controller revision even if main advances during compute.
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Independently reconcile and delete the originating run's owned Pod
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          ORIGIN_RUN_ID: ${{ github.event.workflow_run.id }}
+          FAAC_ORIGIN_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          FAAC_CLEANUP_OBSERVER_RUN_ID: ${{ github.run_id }}
+        run: GITHUB_RUN_ID="$ORIGIN_RUN_ID" python -m runpod.paid_smoke cleanup --suite minimind
+      - name: Retrieve original evidence after independent absence is recorded
+        id: original
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: runpod-gpu-minimind-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: original-minimind
+      - name: Recompute paired metrics and check both cleanup receipts
+        if: steps.original.outcome == 'success'
+        env:
+          ORIGIN_RUN_ID: ${{ github.event.workflow_run.id }}
+          ORIGIN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if test -f original-minimind/provision.json && test -f original-minimind/acceptance.json; then
+            python -m runpod.paid_minimind finalize
+          else
+            echo 'Cleanup only: no complete originating execution evidence; no paid acceptance.'
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runpod-minimind-cleanup-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: runpod-results/
+          retention-days: 30
+          if-no-files-found: warn
