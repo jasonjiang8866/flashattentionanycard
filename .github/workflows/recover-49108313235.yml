@@ -1,0 +1,66 @@
+name: Recover only the verified RTX 5090 allocation from 49108313235
+on:
+  push:
+    branches: [ops/verify-49108313235]
+    paths: [.github/workflows/recover-49108313235.yml]
+permissions:
+  contents: read
+concurrency:
+  group: runpod-faac-paid
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    if: github.repository == 'jasonjiang8866/flashattentionanycard' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4077e08d2f45b23fa229abff03081dd8fff15dc6
+          persist-credentials: false
+      - name: Recheck both views, remove only this temporary Pod and verify absence
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          FAAC_INITIALIZATION_STUDY: '1'
+        run: |
+          python3 - <<'PY'
+          from runpod import paid_smoke as c
+          import json, os, time
+          from pathlib import Path
+          state = dict(name="faac-init-20261213-5090-49108313235", run_id="49108313235", pod_id="ia94x4sxojcvi1")
+          api = c.Runpod()
+          def matches():
+              return [p for p in api.listing("/pods","pods") if p.get("id")==state["pod_id"] or p.get("name")==state["name"]]
+          def verify(p):
+              env=p.get("env",{})
+              if not (c.owned(p,state,suite="transfer") and env.get("FAAC_STARTED")=="1797164188.5644023"
+                      and env.get("FAAC_CONTROLLER_SHA")=="4077e08d2f45b23fa229abff03081dd8fff15dc6"
+                      and p.get("gpu",{}).get("id")=="NVIDIA GeForce RTX 5090" and p.get("dataCenterId")=="EUR-IS-2"
+                      and p.get("image")==c.IMAGE and p.get("disk")==40 and p.get("mounts") in ([],{})):
+                  raise RuntimeError("Mismatch on identity, allocation or mounts")
+              for key in ["volume","volumes","volumeId","volumeInGb","networkVolumeId","networkVolume","globalVolumeId","globalVolumes"]:
+                  if key in p: raise RuntimeError("Unexpected volume field")
+          before = matches()
+          if before:
+              if len(before)!=1: raise RuntimeError("Ambiguous inventory")
+              verify(before[0])
+              verify(api.call("/pods/ia94x4sxojcvi1"))
+              print("RECOVERY exact ID, ownership, revision, image, start, disk and empty mounts verified in both views",flush=True)
+              api.call("/pods/ia94x4sxojcvi1","DELETE")
+          times=[]
+          for _ in range(20):
+              if matches(): times.clear()
+              else: times.append(time.time())
+              if len(times)==3: break
+              time.sleep(10)
+          if len(times)!=3: raise RuntimeError("Could not verify removal")
+          report=dict(status="verified_absent",origin_run_id=state["run_id"],name=state["name"],recovery_run_id=os.environ["GITHUB_RUN_ID"],recovery_sha=os.environ["GITHUB_SHA"],delete_requested=bool(before),absent_epochs=times,consecutive_absent_checks=3)
+          print("RECOVERY",json.dumps(report))
+          Path("recovery.json").write_text(json.dumps(report,indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recovery-49108313235
+          path: recovery.json
+          retention-days: 30
+          if-no-files-found: error
