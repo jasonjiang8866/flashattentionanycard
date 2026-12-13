@@ -2,7 +2,33 @@
 
 Does replacing two RMSNorms per decoder block improve eager prefill? The native arm loads the unmodified upstream model. Its copy shares the same parameter values and keeps the tied LM head, Q/K norms, final norm and attention implementation. Only `input_layernorm` and `post_attention_layernorm` in each of the eight blocks use the adapter. The adapter flattens contiguous B×S rows, passes the original weight and module epsilon, and restores the input shape. Each successful launch increments its module's counter.
 
-## Results
+## RTX 4090 results · 2026-12-13
+
+**RMSNorm took 46% less time. End-to-end prefill was effectively tied.** The median throughput gain stayed below 0.5% at both lengths, and the sign of the paired latency difference depended on execution order.
+
+One RTX 4090 (driver 595.112.07), Python 3.12.16, PyTorch 2.9.0+cu128, Triton 3.5.0 and Transformers 4.57.6. Both arms used the pinned upstream SFT checkpoint in FP16, batch 1, seed 42 and full logits. Each entry shows native → Triton, after 10 warmups and 30 alternating pairs per length.
+
+| S | RMSNorm p50 (µs) | Speedup | Prefill p50 (ms) | Latency change | Tokens/s | Throughput change |
+|---:|---:|---:|---:|---:|---:|---:|
+| 128 | 30.167 → 16.279 | 1.853× | 2.9923 → 2.9821 | −0.34% | 42,776 → 42,923 | +0.34% |
+| 512 | 30.017 → 16.177 | 1.856× | 3.0550 → 3.0407 | −0.47% | 167,593 → 168,384 | +0.47% |
+
+The isolated norm won 30/30 pairs at each length. Prefill won 20/30, with median savings of just 10.2 and 14.4 µs when comparing the two arms' p50s. Native latency MAD was 15.7 and 19.1 µs respectively. A hot loop of 32 isolated calls and a single synchronized forward measure different amounts of dispatch and synchronization overhead. Multiplying the isolated saving by 16 would overstate the observed model benefit.
+
+| S | Native first, Triton wins | Median paired saving | Triton first, Triton wins | Median paired saving |
+|---:|---:|---:|---:|---:|
+| 128 | 6/15 | −11.5 µs | 14/15 | +35.5 µs |
+| 512 | 5/15 | −21.3 µs | 15/15 | +46.0 µs |
+
+For this order check, subtract Triton time from native time within each pair and then take the median. Even indices in the zero-based sample arrays are native-first. One run cannot establish a repeatable model speedup. The [earlier 1.270–1.278× pilot](../runpod/PILOT_ACCEPTANCE.md) used 4096×4096, a different baseline and CUDA Graphs.
+
+All 25 GPU tests passed. At S=127, 128 and 512 every forward executed exactly 16 replacements. Across all three lengths the largest local absolute error was 0.001953125 and the largest full-logits error was 0.04296875. All 48 local comparisons and all three logits checks passed the tolerances below.
+
+[Original run](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/49107275541) · [Independent acceptance](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/49107992153) · [Raw samples, inputs and receipts](../runpod/evidence/minimind-20261213-record.json)
+
+To recompute the archived metrics and check the cleanup receipts offline, run `python -m unittest runpod.tests.test_paid_minimind.MiniMindRecord` from this repository. The benchmark ran at FAAnyCard commit `95e485451615dc2a80ebc55ffb30022166f31aad`.
+
+## CPU wiring check
 
 Verified with upstream SFT weights (63,912,192 unique parameters), seed 42, Python 3.12.16, PyTorch 2.9.1+cpu, Transformers 4.57.6 and FP32 inference. The CPU experiment uses a PyTorch reference with the same 2D launch interface. Every layer and logit passed exact equality (atol = rtol = 0).
 
@@ -11,8 +37,6 @@ Verified with upstream SFT weights (63,912,192 unique parameters), seed 42, Pyth
 | 1 × 127 | 16 | 0 | 0 | 1 × 127 × 6400 |
 | 1 × 128 | 16 | 0 | 0 | 1 × 128 × 6400 |
 | 1 × 512 | 16 | 0 | 0 | 1 × 512 × 6400 |
-
-**CUDA correctness, 768-wide RMSNorm latency, prefill p50 and tokens/s are pending.** The local host exposed zero CUDA devices. The earlier 1.270–1.278× RTX 4090 measurement used 4096×4096, a different PyTorch baseline and a CUDA-Graph protocol. [Source pilot](../runpod/PILOT_ACCEPTANCE.md)
 
 ## Reproduce
 
@@ -49,8 +73,8 @@ CUDA_VISIBLE_DEVICES=0 python -m examples.minimind_prefill --device cuda \
 
 ## Single RTX 4090 validation on RunPod
 
-The [manual workflow](../.github/workflows/runpod-gpu-minimind.yml) runs the same command on one Secure Cloud RTX 4090 with a CUDA 12.8 minimum. On `main`, enter the full reviewed commit as `expected_sha`. The default `confirm_paid_minimind=false` stages inputs and checks live capacity and budget. A separately authorized `true` dispatch rechecks these immediately before provisioning and consumes a single-use marker. A new dispatch or rerun cannot silently provision another GPU.
+The [manual workflow](../.github/workflows/runpod-gpu-minimind.yml) ran the same command on one Secure Cloud RTX 4090 with a CUDA 12.8 minimum. **Paid admission is closed.** Both the original and independent jobs observed eight consecutive inventory checks with the Pod absent. The conservative estimate from create intent through independent confirmation was 475.65 seconds and US$0.1184, including the temporary disk at a GPU rate of US$0.89/hour. Actual invoiced cost may differ.
 
-The December 12 grant limits total cost to US$10 and time to 1,000 minutes. The controller conservatively carries US$1.39 and 3,027 seconds of earlier project usage. It caps this attempt at 30 minutes including allocation, delivery, GPU checks and retrieval, with 10 minutes for cleanup. At the US$1.50/hour admission ceiling, the planned incremental GPU and 40 GB temporary disk estimate is US$1.004. The price comes from the live catalog at dispatch. Inspect the offline ceiling with `python -m runpod.paid_smoke plan --suite minimind`.
+The controller preserved the original US$10 / 1,000-minute limits and US$1.39 / 3,027-second prior reserve for audit. The default `confirm_paid_minimind=false` is a read-only preflight. Use `python -m runpod.paid_smoke plan --suite minimind` to inspect the closed policy offline.
 
 The Actions runner hashes the model, checkpoint, example and offline wheels before allocation. The authenticated worker verifies each chunk and the assembled bundle, runs the pinned image's 25 CUDA tests, then executes the example. The original artifact contains `result.json` with raw samples under `report.timings`. The [independent recovery workflow](../.github/workflows/runpod-minimind-cleanup.yml) checks the originating Pod's absence, then recomputes timings, call counts, and estimated cost. Require `minimind-acceptance.json` with status `accepted` for a complete result. A speedup below one is valid.

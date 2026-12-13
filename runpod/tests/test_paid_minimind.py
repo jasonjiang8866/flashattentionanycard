@@ -6,6 +6,7 @@ import os
 import tempfile
 import time
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -107,6 +108,35 @@ def fake_result(evidence):
     }
 
 
+class MiniMindRecord(unittest.TestCase):
+    def test_accepted_4090_samples_and_receipts(self):
+        path = controller.ROOT / "runpod/evidence/minimind-20261213-record.json"
+        record = json.loads(path.read_text())
+        run_id = record["original_run_id"]
+        receipt = record["independent_acceptance"]
+        summary = mini.verify_result(record["inputs"], record["result"], run_id)
+        self.assertEqual(receipt["status"], "accepted")
+        self.assertEqual(receipt["run_id"], run_id)
+        self.assertEqual(receipt["controller_sha"], record["inputs"]["controller_sha"])
+        self.assertEqual(receipt["report_sha256"], summary["report_sha256"])
+        self.assertEqual(receipt["speedups"], summary["speedups"])
+        self.assertNotEqual(run_id, record["independent_run_id"])
+        for key, observer in (
+            ("original_cleanup", run_id),
+            ("independent_cleanup", record["independent_run_id"]),
+        ):
+            check = receipt[key]
+            self.assertEqual(check["origin_run_id"], run_id)
+            self.assertEqual(check["observer_run_id"], observer)
+            self.assertEqual(check["status"], "verified_absent")
+            self.assertGreaterEqual(check["consecutive_absent_checks"], 8)
+        elapsed = receipt["independent_cleanup"]["checked_epoch"] - record["started_epoch"]
+        cost = record["cost"]
+        rate = cost["gpu_hourly_usd"] + cost["disk_hourly_usd"]
+        self.assertEqual(receipt["elapsed_seconds"], elapsed)
+        self.assertAlmostEqual(receipt["incremental_estimate_usd"], elapsed * rate / 3600)
+
+
 class MiniMindValidation(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -191,8 +221,19 @@ class MiniMindValidation(unittest.TestCase):
             self.assertIn("RTX%204090", api.call.call_args.args[0])
             self.assertIn("minCudaVersion=12.8", api.call.call_args.args[0])
 
+    def test_closed_grant_blocks_launch_before_any_network_access(self):
+        self.assertTrue(MINIMIND.closed)
+        self.assertEqual(MINIMIND.reconciled_markers, (("49107275541", 16673666386),))
+        api = Mock()
+        with patch.object(controller, "request") as request:
+            with self.assertRaisesRegex(RuntimeError, "authorization is closed"):
+                controller.launch(api, suite="minimind")
+        request.assert_not_called()
+        self.assertEqual(api.mock_calls, [])
+
     def test_consumed_grant_and_rerun_fail_before_create(self):
         prior = {"name": MINIMIND.marker, "id": 234, "workflow_run": {"id": 999}}
+        self.enter_open_policy()
         with (
             patch.object(
                 controller,
@@ -231,7 +272,16 @@ class MiniMindValidation(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 mini.verify_result(self.evidence, result, "1234")
 
+    def enter_open_policy(self):
+        # Replay the pre-acceptance state only inside the simulated lifecycle.
+        grant = replace(MINIMIND, closed=False, reconciled_markers=())
+        for module in (mini, controller):
+            mock_policy = patch.object(module, "MINIMIND", grant)
+            mock_policy.start()
+            self.addCleanup(mock_policy.stop)
+
     def test_one_create_and_accepted_slowdown_only_after_independent_cleanup(self):
+        self.enter_open_policy()
         controller.save("preflight.json", self.evidence)
         api = Mock()
         pod = {}

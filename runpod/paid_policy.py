@@ -66,8 +66,10 @@ TRANSFER = replace(
     closed=True,
 )
 
-# Separate MiniMind authorization on 2026-12-12. Retain the project ledger as a
-# conservative reserve. A single 30-minute allocation suffices for two shapes.
+# MiniMind run 49107275541 / independent acceptance 49107992153 on 2026-12-13.
+# Close this grant and preserve the original quote inputs. Elapsed 475.651 s
+# through independent absence, incremental estimate $0.118378 (GPU + disk).
+# See evidence/minimind-20261213-record.json for both receipts and raw samples.
 MINIMIND = PaidPolicy(
     suite="minimind",
     authorization="faac-minimind-20261212-4090",
@@ -81,6 +83,8 @@ MINIMIND = PaidPolicy(
     cleanup_seconds=10 * 60,
     transfer_seconds=120,
     min_work_seconds=10 * 60,
+    reconciled_markers=(("49107275541", 16673666386),),
+    closed=True,
 )
 
 # Approved 2026-12-13 SGT for one RTX 5090 initialization run only.
