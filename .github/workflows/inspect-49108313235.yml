@@ -1,0 +1,38 @@
+name: Inspect only the existing transfer Pod for run 49108313235
+on:
+  push:
+    branches: [ops/verify-49108313235]
+    paths: [.github/workflows/inspect-49108313235.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'jasonjiang8866/flashattentionanycard' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4077e08d2f45b23fa229abff03081dd8fff15dc6
+          persist-credentials: false
+      - name: Read only the exact allocation and emit typed checks
+        env:
+          FAAC_INITIALIZATION_STUDY: '1'
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          from runpod import paid_smoke as c
+          import json
+          api = c.Runpod()
+          state = dict(name="faac-init-20261213-5090-49108313235", run_id="49108313235", pod_id="ia94x4sxojcvi1")
+          found = [p for p in api.listing("/pods","pods") if p.get('id')==state['pod_id'] or p.get('name')==state['name']]
+          print("CHECK matches", len(found))
+          if not found: raise SystemExit(0)
+          if len(found)!=1 or not c.owned(found[0],state,suite="transfer"): raise RuntimeError("ownership mismatch")
+          for which,p in (("inventory",found[0]),("detail",api.call("/pods/"+state['pod_id']))):
+              e=p.get('env') or {}
+              print("CHECK",which,"owner",c.owned(p,state,suite='transfer'),"gpu",p.get("gpu",{}).get("id")=="NVIDIA GeForce RTX 5090","region",p.get('dataCenterId')=='EUR-IS-2',"start",e.get("FAAC_STARTED")=="1797164188.5644023","controller",e.get('FAAC_CONTROLLER_SHA')=="4077e08d2f45b23fa229abff03081dd8fff15dc6","image",p.get("image")==c.IMAGE)
+              for field in ["mounts","volume","volumes","volumeId","volumeInGb","networkVolumeId","networkVolume","globalVolumeId","globalVolumes","disk"]:
+                  value=p.get(field)
+                  print("CHECK",which,field,"missing" if field not in p else type(value).__name__,"empty",value in (None,[],{},0,""),"disk40",field=="disk" and value==40)
+          PY
