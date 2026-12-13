@@ -23,9 +23,22 @@ TOKEN = ""
 CONFIRM_REPETITIONS = 6
 SOURCE_RUN = None
 EXPECTED_SOURCES = {}
+INITIALIZATION_PLAN = None
+INITIALIZATION_DRIVER = None
 
 
 def suite_command():
+    if INITIALIZATION_PLAN is not None:
+        # Use -c to keep the pinned checkout first on the import path.
+        return [
+            sys.executable,
+            "-c",
+            "import runpy,sys;runpy.run_path(sys.argv.pop(1),run_name='__main__')",
+            str(INITIALIZATION_DRIVER),
+            str(INITIALIZATION_DRIVER.parent / "contract"),
+            str(SOURCE_RUN),
+            str(OUTPUT),
+        ]
     command = [
         sys.executable,
         "-m",
@@ -65,7 +78,7 @@ def progress():
         if isinstance(phase, str) and (
             phase in {"preflight", "gpu_correctness", "analysis", "complete"}
             or re.fullmatch(
-                r"(?:confirmations/)?cases/[a-z0-9_]+/(?:grid|random|tpe|tpe_warm)-seed-[0-9]+",
+                r"(?:confirmations/)?cases/[a-z0-9_]+/(?:grid|random|tpe|tpe_warm|cold|source_top3|random_legal3)-seed-[0-9]+",
                 phase,
             )
         ):
@@ -105,6 +118,16 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
 
 
+def wait_for_suite(child, deadline):
+    """Subtract process startup from the same absolute worker cutoff."""
+    remaining = max(0.0, deadline - time.time())
+    code = child.wait(timeout=remaining)
+    if time.time() > deadline:
+        # wait(0) can return success for a child that already exited late.
+        raise subprocess.TimeoutExpired(child.args, remaining)
+    return code
+
+
 def work(prepare=None):
     global RESULT
     source = os.environ["FAAC_SOURCE_SHA"]
@@ -123,8 +146,8 @@ def work(prepare=None):
             raise RuntimeError("configuration_mismatch")
         if prepare is not None:
             result.update(prepare())
-        remaining = float(os.environ["FAAC_DEADLINE"]) - time.time()
-        if remaining < 60:
+        deadline = float(os.environ["FAAC_DEADLINE"])
+        if deadline - time.time() < 60:
             raise RuntimeError("startup_consumed_budget")
         # Exclusive marker prevents container restarts from rerunning the experiment.
         with Path("/tmp/faac-attempt-started").open("x") as f:
@@ -144,15 +167,16 @@ def work(prepare=None):
                 start_new_session=True,
             )
             try:
-                code = child.wait(timeout=remaining)
+                code = wait_for_suite(child, deadline)
             except subprocess.TimeoutExpired:
-                os.killpg(child.pid, signal.SIGTERM)
-                try:
-                    child.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    os.killpg(child.pid, signal.SIGKILL)
-                    child.wait()
                 result["status"] = "partial"
+                if child.poll() is None:
+                    os.killpg(child.pid, signal.SIGTERM)
+                    try:
+                        child.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(child.pid, signal.SIGKILL)
+                        child.wait()
                 raise RuntimeError("wall_time_limit") from None
         if code:
             raise RuntimeError("suite_failed")
@@ -177,9 +201,12 @@ def work(prepare=None):
         ):
             raise RuntimeError("manifest_mismatch")
         hardware = Hardware(**manifest["hardware"])
-        plan = make_plan(config, with_transfer=SOURCE_RUN is not None)
+        plan = INITIALIZATION_PLAN or make_plan(config, with_transfer=SOURCE_RUN is not None)
+        if json.loads((OUTPUT / "plan.json").read_text()) != plan:
+            raise RuntimeError("study_plan_mismatch")
         for item in plan:
-            verify_study(OUTPUT / item["path"], expected_metadata(item, config, hardware))
+            study = {**item, "label": "tpe"} if INITIALIZATION_PLAN else item
+            verify_study(OUTPUT / item["path"], expected_metadata(study, config, hardware))
             folder = OUTPUT / "confirmations" / item["path"]
             summary = verify_confirmation(folder)
             if (folder / "source-result.json").read_bytes() != (

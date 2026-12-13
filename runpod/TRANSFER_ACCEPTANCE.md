@@ -66,6 +66,26 @@ Both original and independent cleanup recorded three consecutive absence checks 
 
 These are conservative elapsed-time estimates, **not provider invoices**. The budget contract's projected $3.824563492 is a pre-run allowance, not realized usage. The accepted one-off authorization is closed in this change; accounting headroom does not permit another attempt. Preserve the historical $0.80 / 1530-second contract inputs to keep verification reproducible. A future explicitly approved experiment must include this target's reconciled cost/time in its new ledger.
 
+## Controller version for replay and future receipts
+
+Replay the December 5 artifacts with the SHA in the original run. The independent
+workflow checks out the originating revision for cleanup and verification. The CLI
+arguments are stable across these revisions. Preserve the originating and observer
+ZIPs and their GitHub artifact digests together.
+
+Future executions under the revised controller produce cleanup and final receipts
+with `receipt_schema_version = 2`. The observer checks the completed original run's
+GitHub event, repository, workflow path, first attempt, successful conclusion and
+head SHA, alongside the observer identity in the runner environment. Independent
+cleanup always requires eight consecutive inventories showing absence. The original
+run can use three only after it had a confirmed ID when cleanup started. Cleanup
+checks current Pod details and explicit empty mounts before deletion. If the
+provider omits mount information, cleanup reports an unresolved resource.
+
+These checks rely on the GitHub runner and artifact origin. Self-reported observer
+fields alone cannot authenticate a receipt copied outside Actions. Pin both artifact
+digests before offline replay. Historic receipts retain their original schema.
+
 ## Evidence and reproduction
 
 [Acceptance record](evidence/transfer-20261205-record.json) pins all artifact ZIPs, inner target archive, baseline CSV and independent receipt. Original result artifact **15923537790** includes both source/target archives and the executed contract. Recovery artifact **15923362268** contains fresh cleanup and `transfer-acceptance.json`; marker artifact **15923096632** binds the consumed authorization. Result/recovery retention ends **2027-01-04 UTC**; preserve downloaded original ZIPs before expiration. Do not rebuild ZIPs and treat their hashes as the originals.

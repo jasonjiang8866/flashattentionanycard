@@ -130,12 +130,23 @@ def prepare():
     from runpod.launch import gpu_preflight, load_config, make_plan, source_candidates
 
     config = load_config("pilot")
+    protocol = "cross_architecture_pilot_v1"
+    plan = make_plan(config, with_transfer=True)
+    if base.INITIALIZATION_DRIVER is not None:
+        import runpy
+
+        protocol = "transfer_initialization_v1"
+        driver = base.INITIALIZATION_DRIVER
+        if base.digest(driver) != os.environ["FAAC_INITIALIZATION_RUNNER_SHA"]:
+            raise ValueError("Injected initialization driver changed")
+        plan = runpy.run_path(str(driver))["studies"](contract["design"], config)
+        base.INITIALIZATION_PLAN = plan
     if (
-        contract.get("protocol") != "cross_architecture_pilot_v1"
+        contract.get("protocol") != protocol
         or contract.get("source_seed") != 0
         or contract.get("top_k") != 3
         or contract.get("config") != config
-        or contract.get("target_plan") != make_plan(config, with_transfer=True)
+        or contract.get("target_plan") != plan
         or contract["source"]["archive_sha256"] != os.environ["FAAC_SOURCE_ARCHIVE_SHA"]
         or contract["source"]["source_revision"] != os.environ["FAAC_SOURCE_SHA"]
         or contract["target"]

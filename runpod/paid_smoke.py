@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from runpod.paid_policy import MINIMIND, PILOT, TRANSFER, PaidPolicy
+from runpod.paid_policy import INITIALIZATION, MINIMIND, PILOT, TRANSFER, PaidPolicy
 from runpod.provider import (
     IMAGE,
     MIG,
@@ -30,7 +30,12 @@ from runpod.provider import (
     finite,
     request,
 )
-from runpod.transfer_safety import absence_checks, admission_window, cleanup_identity
+from runpod.transfer_safety import (
+    absence_checks,
+    admission_window,
+    cleanup_identity,
+    require_transfer_grant,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "runpod-results"
@@ -87,11 +92,16 @@ RECONCILED_MARKERS = {
 PRIOR_SPEND_RESERVE = 0.41
 
 
+def initialization_mode():
+    # Fixed by the paired workflows, never a dispatch input or artifact field.
+    return os.environ.get("FAAC_INITIALIZATION_STUDY") == "1"
+
+
 def policy(suite="smoke"):
     if suite == "minimind":
         return MINIMIND
     if suite == "transfer":
-        return TRANSFER
+        return INITIALIZATION if initialization_mode() else TRANSFER
     if suite == "pilot":
         return PILOT
     if suite != "smoke":
@@ -122,7 +132,13 @@ def workload_plan(suite):
 
         return dict(PLAN)
     config = load_config("pilot" if suite == "transfer" else suite)
-    plan = make_plan(config, with_transfer=suite == "transfer")
+    if suite == "transfer" and initialization_mode():
+        from runpod.initialization_runner import studies
+        from runpod.plan_initialization import FROZEN
+
+        plan = studies(json.loads(FROZEN.read_text()), config)
+    else:
+        plan = make_plan(config, with_transfer=suite == "transfer")
     return {
         "suite": suite,
         "studies": len(plan),
@@ -226,6 +242,10 @@ def provenance(*, suite="smoke"):
         "worker_sha256": hashlib.sha256((ROOT / "runpod/paid_worker.py").read_bytes()).hexdigest(),
     }
     if suite == "transfer":
+        if initialization_mode():
+            evidence["initialization_runner_sha256"] = hashlib.sha256(
+                (ROOT / "runpod/initialization_runner.py").read_bytes()
+            ).hexdigest()
         evidence["transfer_worker_sha256"] = hashlib.sha256(
             (ROOT / "runpod/transfer_worker.py").read_bytes()
         ).hexdigest()
@@ -234,6 +254,8 @@ def provenance(*, suite="smoke"):
 
 def preflight(api, *, suite="smoke"):
     limits = policy(suite)
+    if suite == "transfer":
+        require_transfer_grant(limits)
     identity()
     evidence = provenance(suite=suite)
     if suite == "transfer":
@@ -336,12 +358,14 @@ def preflight(api, *, suite="smoke"):
 
 def authorization_guard(*, require_marker=True, suite="smoke", work_seconds=None):
     limits = policy(suite)
-    if limits.closed:
-        raise RuntimeError(
-            "Transfer execution approval is closed"
-            if suite == "transfer"
-            else "This paid authorization is closed after acceptance"
-        )
+    if suite == "transfer":
+        require_transfer_grant(limits)
+        if initialization_mode() and os.environ.get("GITHUB_WORKFLOW_REF") != (
+            f"{REPOSITORY}/.github/workflows/runpod-gpu-transfer.yml@refs/heads/main"
+        ):
+            raise RuntimeError("Initialization requires the reviewed transfer workflow")
+    elif limits.closed:
+        raise RuntimeError("This paid authorization is closed after acceptance")
     run = identity()
     if (
         os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
@@ -405,6 +429,19 @@ def owned(pod, state, *, suite="smoke"):
     )
 
 
+def valid_transfer_accounting(state):
+    """Use local accounting only when its timestamp and complete quote are usable."""
+    try:
+        cost = state["cost"]
+        return (
+            finite(state["started_epoch"], 1)
+            and state["started_epoch"] <= time.time()
+            and cost == quote(cost["gpu_hourly_usd"], suite="transfer")
+        )
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
+
+
 def cleanup(api, *, suite="smoke"):
     limits = policy(suite)
     path = OUT / "provision.json"
@@ -418,10 +455,27 @@ def cleanup(api, *, suite="smoke"):
     )
     if state["run_id"] != run or state["name"] != limits.authorization + "-" + run:
         raise RuntimeError("Cleanup state does not belong to this run/authorization")
+    invalid_local_cost = (
+        suite == "transfer" and path.exists() and not valid_transfer_accounting(state)
+    )
+    if invalid_local_cost:
+        # Retain the original bytes for investigation. Ownership is checked independently.
+        state.pop("started_epoch", None)
+        state.pop("cost", None)
     absent_checks = 0
     # Fresh transfer recovery has no local intent; allow late creation and deletion.
-    attempts = 16 if suite in {"transfer", "minimind"} else 8
+    unknown_transfer = suite == "transfer" and (
+        not state.get("pod_id") or state.get("creation_initially_unknown") is True
+    )
+    if unknown_transfer:
+        state["creation_initially_unknown"] = True
+    cleanup_deadline = time.monotonic() + limits.cleanup_seconds
+    attempts = 16 if suite == "minimind" else 8
+    if suite == "transfer":
+        attempts = 1 + limits.cleanup_seconds // 10
     for attempt in range(attempts):
+        if suite == "transfer" and time.monotonic() >= cleanup_deadline:
+            break
         pods = api.listing("/pods", "pods")
         matches = [
             p
@@ -434,7 +488,7 @@ def cleanup(api, *, suite="smoke"):
             # Absence proves current inventory state, not zero historical billing.
             required = absence_checks(
                 suite=suite,
-                has_pod_id=bool(state.get("pod_id")),
+                has_pod_id=bool(state.get("pod_id")) and not unknown_transfer,
                 has_intent="started_epoch" in state,
             )
             if absent_checks >= required:
@@ -446,7 +500,9 @@ def cleanup(api, *, suite="smoke"):
                     "creation_confirmed": bool(state.get("pod_id")),
                 }
                 if suite in {"transfer", "minimind"}:
-                    evidence.update(cleanup_identity(run, os.environ))
+                    evidence.update(cleanup_identity(run, os.environ, suite=suite))
+                if suite == "transfer":
+                    evidence["creation_initially_unknown"] = unknown_transfer
                 if "started_epoch" in state:
                     elapsed = max(0, time.time() - state["started_epoch"])
                     estimate = state["cost"].get("prior_spend_reserve_usd", 0) + elapsed / 3600 * (
@@ -461,7 +517,11 @@ def cleanup(api, *, suite="smoke"):
                         cost_basis="conservative_intent_to_absence_estimate_not_invoice",
                     )
                 else:
-                    evidence["cost"] = "unverified_no_local_intent"
+                    evidence["cost"] = (
+                        "unverified_invalid_local_intent"
+                        if invalid_local_cost
+                        else "unverified_no_local_intent"
+                    )
                 save("cleanup.json", evidence)
                 if evidence.get("within_budget") is False or evidence.get("within_time") is False:
                     raise RuntimeError("Estimated spend exceeded authorization")
@@ -473,15 +533,25 @@ def cleanup(api, *, suite="smoke"):
             pod_id = matches[0].get("id", "")
             if not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", pod_id):
                 raise RuntimeError("Invalid Pod ID")
+            if suite == "transfer":
+                detail = api.call("/pods/" + pod_id)
+                if (
+                    detail.get("id") != pod_id
+                    or not owned(detail, state, suite=suite)
+                    or detail.get("mounts") != []
+                ):
+                    raise RuntimeError(
+                        "Cannot verify Pod ownership and absence of persistent mounts"
+                    )
             if matches[0].get("mounts"):
                 raise RuntimeError("Unexpected persistent mount; inspect before deletion")
-            if "started_epoch" not in state:
+            if "started_epoch" not in state and not invalid_local_cost:
                 try:
                     started = float(matches[0]["env"]["FAAC_STARTED"])
                     if not finite(started, 1) or started > time.time():
                         raise RuntimeError("Invalid recovered start time")
                     recovered_cost = quote(float(matches[0]["env"]["FAAC_RATE"]), suite=suite)
-                except (KeyError, TypeError, ValueError, RuntimeError):
+                except (KeyError, TypeError, ValueError, RuntimeError, OverflowError):
                     if suite not in {"transfer", "minimind"}:
                         raise
                     # Ownership is established; invalid billing data cannot block deletion.
@@ -489,7 +559,8 @@ def cleanup(api, *, suite="smoke"):
                 else:
                     state.update(started_epoch=started, cost=recovered_cost)
             state["pod_id"] = pod_id
-            save("provision.json", state)
+            if not invalid_local_cost:
+                save("provision.json", state)
             try:
                 api.call("/pods/" + pod_id, "DELETE")
             except RuntimeError:
@@ -633,7 +704,7 @@ def launch(api, *, suite="smoke"):
     try:
         if experiment:
             remaining = deadline - time.time()
-            if remaining <= 0:
+            if remaining <= (limits.transfer_seconds if suite == "transfer" else 0):
                 raise Deadline("Work deadline reached before create")
             signal.setitimer(signal.ITIMER_REAL, remaining)
         else:
@@ -696,7 +767,7 @@ def launch(api, *, suite="smoke"):
                         "complete",
                     }
                     or re.fullmatch(
-                        r"(?:confirmations/)?cases/[a-z0-9_]+/(?:grid|random|tpe|tpe_warm)-seed-[0-9]+",
+                        r"(?:confirmations/)?cases/[a-z0-9_]+/(?:grid|random|tpe|tpe_warm|cold|source_top3|random_legal3)-seed-[0-9]+",
                         phase,
                     )
                 ):
@@ -784,8 +855,19 @@ def main():
     if args.mode == "authorize":
         # Read GitHub only, before recording a new attempt. launch() still checks
         # the full guard with the current marker immediately before preflight/create.
-        authorization_guard(require_marker=False, suite=args.suite)
+        authorization_guard(
+            require_marker=False,
+            suite=args.suite,
+            work_seconds=quote(MAX_RATE, suite="transfer")["work_seconds"]
+            if args.suite == "transfer"
+            else None,
+        )
+        if args.suite == "transfer" and os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                print(f"marker={policy(args.suite).marker}", file=output)
         return
+    if args.suite == "transfer" and args.mode in ("run", "preflight"):
+        require_transfer_grant(policy("transfer"))
     api = Runpod()
     if args.mode == "preflight":
         preflight(api, suite=args.suite)

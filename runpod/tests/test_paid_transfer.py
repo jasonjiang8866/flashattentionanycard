@@ -26,6 +26,18 @@ from runpod.tests import test_cross_gpu as fixtures
 from runpod.tests.test_m1_verification import write
 
 
+def future_policy(**changes):
+    return replace(
+        c.TRANSFER,
+        closed=False,
+        authorization="synthetic-transfer",
+        prior_usd=1.39,
+        prior_seconds=3027,
+        reconciled_markers=(),
+        **changes,
+    )
+
+
 class TransferAdmissionTests(unittest.TestCase):
     def test_closed_execution_never_contacts_provider_or_consumes_a_marker(self):
         self.assertTrue(c.TRANSFER.closed)
@@ -39,6 +51,11 @@ class TransferAdmissionTests(unittest.TestCase):
                 c.authorization_guard(suite="transfer", require_marker=require_marker)
             network.assert_not_called()
             identity.assert_not_called()
+        api = Mock()
+        with self.assertRaisesRegex(RuntimeError, "approval is closed"):
+            c.preflight(api, suite="transfer")
+        api.listing.assert_not_called()
+        api.call.assert_not_called()
         plan = c.workload_plan("transfer")
         self.assertEqual(
             (plan["studies"], plan["search_attempts"], plan["paired_workers"]), (16, 288, 96)
@@ -48,6 +65,58 @@ class TransferAdmissionTests(unittest.TestCase):
         self.assertEqual(cost["prior_seconds"], 1530)
         self.assertEqual(cost["planned_total_seconds"], 9330)
         self.assertLess(cost["planned_total_usd"], 10)
+
+    def test_future_grant_must_inherit_both_reserves_and_use_a_fresh_id(self):
+        for changes in (
+            {"authorization": c.TRANSFER.authorization},
+            {"prior_usd": 1.38},
+            {"prior_usd": float("nan")},
+            {"prior_seconds": 3026},
+        ):
+            with (
+                self.subTest(changes=changes),
+                patch.object(c, "TRANSFER", replace(future_policy(), **changes)),
+                patch.object(c, "request") as network,
+                self.assertRaisesRegex(RuntimeError, "reserve"),
+            ):
+                c.authorization_guard(suite="transfer")
+            network.assert_not_called()
+
+    def test_authorize_exports_only_the_successfully_checked_grant_marker(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "output"
+            with (
+                patch.dict(c.os.environ, {"GITHUB_OUTPUT": str(path)}),
+                patch.object(sys, "argv", ["controller", "authorize", "--suite", "transfer"]),
+                patch.object(c, "identity", return_value="1234"),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "closed"):
+                    c.main()
+                self.assertFalse(path.exists())
+                with (
+                    patch.object(c, "TRANSFER", future_policy()),
+                    patch.object(c, "authorization_guard") as guard,
+                ):
+                    c.main()
+                guard.assert_called_once_with(
+                    require_marker=False, suite="transfer", work_seconds=7200
+                )
+                self.assertEqual(path.read_text(), f"marker={future_policy().marker}\n")
+
+    def test_worker_subtracts_startup_and_rejects_late_success(self):
+        child = Mock(args=["synthetic-suite"])
+        child.wait.return_value = 0
+        with patch.object(paid_worker.time, "time", side_effect=[775, 800]):
+            self.assertEqual(paid_worker.wait_for_suite(child, 800), 0)
+        child.wait.assert_called_once_with(timeout=25)
+        for begin, end in ((799, 800.1), (802, 802)):
+            with (
+                self.subTest(begin=begin),
+                patch.object(paid_worker.time, "time", side_effect=[begin, end]),
+                self.assertRaises(paid_worker.subprocess.TimeoutExpired),
+            ):
+                paid_worker.wait_for_suite(child, 800)
+            child.wait.assert_called_with(timeout=max(0, 800 - begin))
 
     def guard(self, *, env=None, markers=None, remote_sha=None, now=None, require_marker=True):
         environment = {
@@ -61,11 +130,11 @@ class TransferAdmissionTests(unittest.TestCase):
             "GH_TOKEN": "cpu-test-only",
         }
         environment.update(env or {})
-        own = {"name": c.TRANSFER.marker, "id": 900, "workflow_run": {"id": 1234}}
+        own = {"name": future_policy().marker, "id": 900, "workflow_run": {"id": 1234}}
         with (
             # Exercise the historical activation's remaining gates. Production
             # policy stays closed even when all these inputs are valid.
-            patch.object(c, "TRANSFER", replace(c.TRANSFER, closed=False, reconciled_markers=())),
+            patch.object(c, "TRANSFER", future_policy()),
             patch.dict(c.os.environ, environment, clear=True),
             patch.object(c, "git", return_value="a" * 40),
             patch.object(
@@ -106,7 +175,7 @@ class TransferAdmissionTests(unittest.TestCase):
         for now in (c.TRANSFER.expires, c.TRANSFER.expires + 86400):
             with self.assertRaisesRegex(RuntimeError, "expiry"):
                 self.guard(now=now)
-        previous = {"name": c.TRANSFER.marker, "id": 901, "workflow_run": {"id": 5678}}
+        previous = {"name": future_policy().marker, "id": 901, "workflow_run": {"id": 5678}}
         for require_marker in (False, True):
             with self.assertRaisesRegex(RuntimeError, "already consumed"):
                 self.guard(markers=[previous], require_marker=require_marker)
@@ -118,6 +187,7 @@ class TransferAdmissionTests(unittest.TestCase):
             patch.object(c, "OUT", Path(temporary)),
             patch.object(c, "identity", return_value="1234"),
             patch.object(c, "provenance", return_value={}),
+            patch.object(c, "TRANSFER", future_policy()),
             self.assertRaises(OSError),
         ):
             c.preflight(api, suite="transfer")
@@ -142,9 +212,7 @@ class TransferLifecycleTests(unittest.TestCase):
         for p in (
             patch.object(c, "OUT", self.out),
             # Mock lifecycle only; production authorization remains closed.
-            patch.object(
-                c, "TRANSFER", replace(c.TRANSFER, closed=False, expires=int(time.time()) + 10000)
-            ),
+            patch.object(c, "TRANSFER", future_policy(expires=int(time.time()) + 10000)),
             patch.dict(
                 c.os.environ,
                 {
@@ -404,7 +472,7 @@ class TransferLifecycleTests(unittest.TestCase):
 
         def call(path, method="GET", body=None):
             if method == "POST":
-                pod.update(body, id="transfer123", dataCenterId="TEST-1", cost=1.5)
+                pod.update(body, id="transfer123", dataCenterId="TEST-1", cost=1.5, mounts=[])
                 return {"id": "transfer123"}
             return None if method == "DELETE" else pod
 
@@ -428,7 +496,7 @@ class TransferLifecycleTests(unittest.TestCase):
         self.assertNotIn("RUNPOD_API_KEY", pod["env"])
         return api
 
-    def final_check(self, independent=None, *, preserve_observer=False):
+    def final_check(self, independent=None, *, preserve_observer=False, event_changes=None):
         recovery = self.out / "recovery"
         recovery.mkdir(exist_ok=True)
         receipt = dict(independent or cross_gpu.read(self.out / "cleanup.json"))
@@ -442,10 +510,34 @@ class TransferLifecycleTests(unittest.TestCase):
                 consecutive_absent_checks=8,
             )
         write(recovery / "cleanup.json", receipt)
+        event_file = recovery / "event.json"
+        run = {
+            "id": 1234,
+            "run_attempt": 1,
+            "path": ".github/workflows/runpod-gpu-transfer.yml",
+            "event": "workflow_dispatch",
+            "head_branch": "main",
+            "conclusion": "success",
+            "head_sha": self.evidence["controller_sha"],
+            "repository": {"full_name": provider.REPOSITORY},
+            "head_repository": {"full_name": provider.REPOSITORY},
+            **(event_changes or {}),
+        }
+        write(event_file, {"action": "completed", "workflow_run": run})
         with (
             patch.object(c, "OUT", recovery),
             patch.object(c, "git", return_value=self.evidence["controller_sha"]),
-            patch.dict(c.os.environ, {"GITHUB_RUN_ID": "5678", "GITHUB_RUN_ATTEMPT": "1"}),
+            patch.dict(
+                c.os.environ,
+                {
+                    "GITHUB_RUN_ID": "5678",
+                    "GITHUB_RUN_ATTEMPT": "1",
+                    "GITHUB_EVENT_NAME": "workflow_run",
+                    "GITHUB_EVENT_PATH": str(event_file),
+                    "GITHUB_WORKFLOW_REF": f"{provider.REPOSITORY}/.github/workflows/runpod-transfer-cleanup.yml@refs/heads/main",
+                },
+            ),
+            patch.object(c.time, "time", return_value=time.time() + 20),
         ):
             return transfer.finalize(
                 self.out, run_id="1234", controller_sha=self.evidence["controller_sha"]
@@ -472,13 +564,36 @@ class TransferLifecycleTests(unittest.TestCase):
         self.execute_mock_lifecycle()
         receipt = cross_gpu.read(self.out / "cleanup.json")
         receipt["checked_epoch"] += 10
-        with self.assertRaisesRegex(ValueError, "observer"):
+        with self.assertRaisesRegex(ValueError, "observer|cleanup evidence"):
+            self.final_check(receipt, preserve_observer=True)
+
+    def test_acceptance_requires_completed_original_workflow_metadata(self):
+        self.execute_mock_lifecycle()
+        for change in (
+            {"id": 9090},
+            {"run_attempt": 2},
+            {"head_sha": "0" * 40},
+            {"head_repository": {"full_name": "other/project"}},
+            {"path": "other.yml"},
+            {"conclusion": "cancelled"},
+        ):
+            with (
+                self.subTest(change=change),
+                self.assertRaisesRegex(ValueError, "workflow metadata"),
+            ):
+                self.final_check(event_changes=change)
+        receipt = cross_gpu.read(self.out / "cleanup.json")
+        receipt.update(
+            checked_epoch=time.time() + 1, observer_run_id="5678", consecutive_absent_checks=3
+        )
+        with self.assertRaisesRegex(ValueError, "cleanup evidence"):
             self.final_check(receipt, preserve_observer=True)
 
     def test_recovery_without_intent_waits_for_late_owned_pod(self):
         api = Mock()
         pod = {
             "id": "late123",
+            "mounts": [],
             "name": c.TRANSFER.authorization + "-1234",
             "env": {
                 c.OWNER: provider.REPOSITORY,
@@ -487,11 +602,129 @@ class TransferLifecycleTests(unittest.TestCase):
                 "FAAC_RATE": "invalid",
             },
         }
-        api.listing.side_effect = [[], [], [], [], [pod], [], [], []]
+        # Seven absences, then two inventories seeing the Pod while deletion settles.
+        api.call.return_value = pod
+        api.listing.side_effect = [[]] * 7 + [[pod]] * 2 + [[]] * 8
         with patch.object(c.time, "sleep"):
             c.cleanup(api, suite="transfer")
-        api.call.assert_called_once_with("/pods/late123", "DELETE")
+        self.assertEqual(api.listing.call_count, 17)
+        self.assertIn(unittest.mock.call("/pods/late123", "DELETE"), api.call.call_args_list)
+        self.assertEqual(cross_gpu.read(self.out / "cleanup.json")["consecutive_absent_checks"], 8)
         self.assertEqual(cross_gpu.read(self.out / "cleanup.json")["status"], "verified_absent")
+
+    def test_recovery_checks_live_details_before_deletion(self):
+        api = Mock()
+        pod = {
+            "id": "pod1",
+            "name": c.TRANSFER.authorization + "-1234",
+            "env": {
+                c.OWNER: provider.REPOSITORY,
+                "FAAC_AUTHORIZATION": c.TRANSFER.authorization,
+                "FAAC_RUN_ID": "1234",
+                "FAAC_STARTED": "1",
+                "FAAC_RATE": "nan",
+            },
+        }
+        for changed in (
+            {},
+            {"mounts": [{"id": "persistent"}]},
+            {"mounts": [], "id": "other"},
+            {"mounts": [], "env": {}},
+        ):
+            with self.subTest(changed=changed):
+                api.listing.return_value = [pod]
+                api.call.return_value = {**pod, **changed}
+                with self.assertRaisesRegex(RuntimeError, "persistent mounts"):
+                    c.cleanup(api, suite="transfer")
+                self.assertTrue(all("DELETE" not in call.args for call in api.call.call_args_list))
+        api.listing.side_effect = [[pod]] + [[]] * 8
+        api.call.return_value = {**pod, "mounts": []}
+        with patch.object(c.time, "sleep"):
+            c.cleanup(api, suite="transfer")
+        self.assertIn(unittest.mock.call("/pods/pod1", "DELETE"), api.call.call_args_list)
+        self.assertEqual(
+            cross_gpu.read(self.out / "cleanup.json")["cost"], "unverified_no_local_intent"
+        )
+
+    def test_post_preflight_guard_stops_before_intent_or_create(self):
+        api = Mock()
+        with (
+            patch.object(c, "preflight", return_value=self.evidence),
+            patch.object(
+                c, "authorization_guard", side_effect=[None, RuntimeError("main moved")]
+            ) as guard,
+            self.assertRaisesRegex(RuntimeError, "main moved"),
+        ):
+            c.launch(api, suite="transfer")
+        self.assertEqual(guard.call_args.kwargs["work_seconds"], 7200)
+        api.call.assert_not_called()
+        self.assertFalse((self.out / "provision.json").exists())
+
+    def test_remaining_alarm_and_result_reserve_before_create(self):
+        handlers = {
+            sig: c.signal.getsignal(sig)
+            for sig in (c.signal.SIGTERM, c.signal.SIGINT, c.signal.SIGALRM)
+        }
+        for remaining in (181, 180):
+            clock = [time.time()]
+
+            def consume_time(name, value):
+                if name == "provision.json":
+                    clock[0] = value["deadline_epoch"] - remaining
+
+            api = Mock()
+            api.call.side_effect = c.Deadline("cancelled")
+            with (
+                patch.object(c, "preflight", return_value=self.evidence),
+                patch.object(c, "authorization_guard"),
+                patch.object(c, "save", side_effect=consume_time),
+                patch.object(c.time, "time", side_effect=lambda: clock[0]),
+                patch.object(c.signal, "setitimer") as timer,
+                patch.object(c, "cleanup") as cleanup,
+                patch("builtins.print"),
+                self.assertRaises(c.Deadline),
+            ):
+                c.launch(api, suite="transfer")
+            self.assertEqual(api.call.call_count, int(remaining > 180))
+            if remaining > 180:
+                self.assertEqual(timer.call_args_list[0].args, (c.signal.ITIMER_REAL, remaining))
+            self.assertEqual(timer.call_args.args, (c.signal.ITIMER_REAL, 0))
+            self.assertEqual(handlers, {sig: c.signal.getsignal(sig) for sig in handlers})
+            cleanup.assert_called_once_with(api, suite="transfer")
+
+    def test_corrupt_local_billing_does_not_block_owned_deletion_or_rewrite_intent(self):
+        pod = {
+            "id": "known1",
+            "name": c.TRANSFER.authorization + "-1234",
+            "mounts": [],
+            "env": {
+                c.OWNER: provider.REPOSITORY,
+                "FAAC_AUTHORIZATION": c.TRANSFER.authorization,
+                "FAAC_RUN_ID": "1234",
+            },
+        }
+        intent = {"name": pod["name"], "run_id": "1234", "pod_id": pod["id"], "started_epoch": 1000}
+        path = self.out / "provision.json"
+        for extra in (
+            {},
+            {"cost": None},
+            {"cost": {"gpu_hourly_usd": float("nan")}},
+            {"cost": self.evidence["cost"], "started_epoch": float("nan")},
+        ):
+            with self.subTest(extra=extra):
+                original = json.dumps({**intent, **extra}).encode()
+                path.write_bytes(original)
+                api = Mock()
+                api.listing.side_effect = [[pod], [], [], []]
+                api.call.return_value = pod
+                with patch.object(c.time, "sleep"):
+                    c.cleanup(api, suite="transfer")
+                self.assertIn(unittest.mock.call("/pods/known1", "DELETE"), api.call.call_args_list)
+                self.assertEqual(path.read_bytes(), original)
+                receipt = cross_gpu.read(self.out / "cleanup.json")
+                self.assertEqual(receipt["status"], "verified_absent")
+                self.assertEqual(receipt["cost"], "unverified_invalid_local_intent")
+                self.assertNotIn("estimated_total_usd", receipt)
 
     def test_bad_worker_binding_still_deletes_owned_pod(self):
         with self.assertRaisesRegex(ValueError, "provenance"):
