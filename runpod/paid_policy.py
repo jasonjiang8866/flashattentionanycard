@@ -83,17 +83,18 @@ MINIMIND = PaidPolicy(
     min_work_seconds=10 * 60,
 )
 
-# Separate, closed proposal for the frozen six-seed comparison. Preserve both
-# historical policies so that their original receipts remain reproducible.
+# Approved 2026-12-13 SGT for one RTX 5090 initialization run only.
+# US$4 and 130 min incremental, including temporary disk and 10 min cleanup.
+# Short admission window. Preserve historical policies for receipt replay.
 INITIALIZATION = replace(
     TRANSFER,
-    authorization="faac-init-20261212-5090",
-    expires=0,
+    authorization="faac-init-20261213-5090",
+    expires=1797292800,  # 2026-12-15 00:00 UTC
     prior_usd=1.39,
     prior_seconds=3027,
     approved_usd=5.39,
     total_seconds=3027 + 130 * 60,
     unallocated_usd=0.50,
     reconciled_markers=(),
-    closed=True,
+    closed=False,
 )

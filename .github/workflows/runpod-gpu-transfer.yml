@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_paid_transfer:
-        description: 'RTX 5090 initialization study (closed until separately authorized)'
+        description: 'One RTX 5090 initialization run, max US$4 and 130 min including cleanup'
         type: boolean
         required: true
         default: false

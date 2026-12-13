@@ -4,6 +4,7 @@ import importlib.util
 import os
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -45,12 +46,64 @@ class InitializationExecutionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             controller.quote(1.501, suite="transfer")
         api = Mock()
-        with self.assertRaisesRegex(RuntimeError, "closed"):
+        with (
+            patch.object(
+                controller, "INITIALIZATION", replace(controller.INITIALIZATION, closed=True)
+            ),
+            self.assertRaisesRegex(RuntimeError, "closed"),
+        ):
             controller.preflight(api, suite="transfer")
         self.assertFalse(api.mock_calls)
         with patch.dict(os.environ, {"FAAC_INITIALIZATION_STUDY": "0"}):
             self.assertIs(controller.policy("transfer"), controller.TRANSFER)
             self.assertEqual(controller.workload_plan("transfer")["studies"], 16)
+
+    def test_initialization_requires_matching_workflow_marker_and_full_time_window(self):
+        limits = controller.INITIALIZATION
+        self.assertFalse(limits.closed)
+        self.assertEqual(limits.authorization, "faac-init-20261213-5090")
+        self.assertEqual(limits.approved_usd - limits.prior_usd, 4)
+        self.assertEqual(limits.total_seconds - limits.prior_seconds, 130 * 60)
+        self.assertEqual(limits.max_work_seconds + limits.cleanup_seconds, 130 * 60)
+        repo = controller.REPOSITORY
+        sha = "a" * 40
+        env = {
+            "GITHUB_WORKFLOW_REF": f"{repo}/.github/workflows/runpod-gpu-transfer.yml@refs/heads/main",
+            "GITHUB_REPOSITORY": repo,
+            "GITHUB_RUN_ID": "123",
+            "GITHUB_RUN_ATTEMPT": "1",
+            "GITHUB_REF": "refs/heads/main",
+            "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "CONFIRM_PAID": "true",
+            "EXPECTED_SHA": sha,
+            "GH_TOKEN": "test-only",
+        }
+        ref = {"object": {"sha": sha}}
+        own = {"artifacts": [{"name": limits.marker, "workflow_run": {"id": 123}}]}
+        used = {"artifacts": [{"name": limits.marker, "id": 456, "workflow_run": {"id": 99}}]}
+
+        def check():
+            controller.authorization_guard(suite="transfer", work_seconds=limits.max_work_seconds)
+
+        with (
+            patch.dict(os.environ, env),
+            patch.object(controller, "git", return_value=sha),
+            patch.object(controller.time, "time", return_value=limits.expires - 7800) as clock,
+            patch.object(controller, "request") as request,
+        ):
+            with patch.dict(os.environ, {"GITHUB_WORKFLOW_REF": "unrelated"}):
+                with self.assertRaisesRegex(RuntimeError, "reviewed transfer workflow"):
+                    check()
+                request.assert_not_called()
+            request.side_effect = [ref, own, ref, used, ref, {"artifacts": []}, ref, own]
+            check()
+            with self.assertRaisesRegex(RuntimeError, "already consumed"):
+                check()
+            with self.assertRaisesRegex(RuntimeError, "must be uploaded"):
+                check()
+            clock.return_value += 1
+            with self.assertRaisesRegex(ValueError, "cleanup"):
+                check()
 
     def test_shared_controller_keeps_minimind_admission_and_receipts_separate(self):
         from runpod.transfer_safety import cleanup_identity
