@@ -89,7 +89,7 @@ MINIMIND = PaidPolicy(
 
 # Approved 2026-12-13 SGT for one RTX 5090 initialization run only.
 # US$4 and 130 min incremental, including temporary disk and 10 min cleanup.
-# Short admission window. Preserve historical policies for receipt replay.
+# Run 49108313235 consumed this grant. Keep its original quote inputs for replay.
 INITIALIZATION = replace(
     TRANSFER,
     authorization="faac-init-20261213-5090",
@@ -99,6 +99,6 @@ INITIALIZATION = replace(
     approved_usd=5.39,
     total_seconds=3027 + 130 * 60,
     unallocated_usd=0.50,
-    reconciled_markers=(),
-    closed=False,
+    reconciled_markers=(("49108313235", 16673946149),),
+    closed=True,
 )

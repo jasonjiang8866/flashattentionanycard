@@ -1,5 +1,7 @@
 """Exercise the frozen three-arm execution path without provider calls or GPU timing."""
 
+import csv
+import hashlib
 import importlib.util
 import os
 import tempfile
@@ -27,7 +29,10 @@ class InitializationExecutionTests(unittest.TestCase):
         self.assertIs(controller.policy("transfer"), controller.INITIALIZATION)
         self.assertTrue(controller.TRANSFER.closed)
         self.assertNotEqual(controller.INITIALIZATION.marker, controller.TRANSFER.marker)
-        self.assertFalse(controller.INITIALIZATION.reconciled_markers)
+        self.assertTrue(controller.INITIALIZATION.closed)
+        self.assertEqual(
+            controller.INITIALIZATION.reconciled_markers, (("49108313235", 16673946149),)
+        )
         self.assertEqual(
             controller.workload_plan("transfer"),
             {
@@ -46,21 +51,80 @@ class InitializationExecutionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             controller.quote(1.501, suite="transfer")
         api = Mock()
-        with (
-            patch.object(
-                controller, "INITIALIZATION", replace(controller.INITIALIZATION, closed=True)
-            ),
-            self.assertRaisesRegex(RuntimeError, "closed"),
-        ):
+        for require_marker in (False, True):
+            with (
+                patch.object(controller, "request") as network,
+                self.assertRaisesRegex(RuntimeError, "closed"),
+            ):
+                controller.authorization_guard(suite="transfer", require_marker=require_marker)
+            network.assert_not_called()
+        with self.assertRaisesRegex(RuntimeError, "closed"):
             controller.preflight(api, suite="transfer")
+        with self.assertRaisesRegex(RuntimeError, "closed"):
+            controller.launch(api, suite="transfer")
         self.assertFalse(api.mock_calls)
         with patch.dict(os.environ, {"FAAC_INITIALIZATION_STUDY": "0"}):
             self.assertIs(controller.policy("transfer"), controller.TRANSFER)
             self.assertEqual(controller.workload_plan("transfer")["studies"], 16)
 
+    def test_recovered_run_preserves_provisional_measurements_and_failed_cleanup(self):
+        folder = init.FROZEN.parent
+        record = init.read(folder / "initialization-20261213-record.json")
+        receipt = record["provisional_measurements"]
+        limits = controller.INITIALIZATION
+        self.assertTrue(record["authorization_closed"] and limits.closed)
+        self.assertEqual(record["authorization"], limits.authorization)
+        self.assertEqual(receipt["design_sha256"], runner.DESIGN_SHA256)
+        self.assertEqual(receipt["status"], "artifact_verified_cleanup_pending")
+        self.assertIs(receipt["paid_execution_accepted"], False)
+        self.assertIs(record["paid_execution_accepted"], False)
+        self.assertEqual(record["original_cleanup"]["status"], "unknown")
+        self.assertEqual(record["initial_observer"]["status"], "unknown")
+        run = str(record["original_run_id"])
+        self.assertEqual(limits.reconciled_markers, ((run, record["artifacts"]["marker"]["id"]),))
+        self.assertEqual(record["artifacts"]["marker"]["name"], limits.marker)
+        observer = record["independent_cleanup"]
+        recovery = record["recovery"]
+        self.assertEqual(observer["observer_run_id"], str(record["independent_run_id"]))
+        self.assertEqual(observer["observer_run_attempt"], "2")
+        self.assertTrue(recovery["delete_requested"])
+        self.assertEqual(len({run, recovery["recovery_run_id"], observer["observer_run_id"]}), 3)
+        self.assertLess(receipt["verified_epoch"], recovery["absent_epochs"][0])
+        self.assertLess(recovery["absent_epochs"][-1], observer["checked_epoch"])
+        for cleanup, count in ((recovery, 3), (observer, 8)):
+            self.assertEqual(cleanup["origin_run_id"], run)
+            self.assertEqual(cleanup["status"], "verified_absent")
+            self.assertGreaterEqual(cleanup["consecutive_absent_checks"], count)
+        cost = record["local_reconciliation"]
+        rate = receipt["budget_plan"]["project_cumulative_estimate"]
+        self.assertAlmostEqual(
+            cost["target_incremental_estimate_usd"],
+            cost["elapsed_billing_bound_s"]
+            * (rate["gpu_hourly_usd"] + rate["disk_hourly_usd"])
+            / 3600,
+        )
+        self.assertEqual(cost["prior_spend_reserve_usd"], limits.prior_usd)
+        self.assertLessEqual(cost["project_estimated_total_usd"], limits.approved_usd)
+        self.assertLessEqual(cost["project_seconds"], limits.total_seconds)
+        for name, sha in record["csv_sha256"].items():
+            self.assertEqual(hashlib.sha256((folder / name).read_text().encode()).hexdigest(), sha)
+        with (folder / "initialization-20261213-studies.csv").open(newline="") as handle:
+            studies = list(csv.DictReader(handle))
+        self.assertEqual(len(studies), len(self.plan))
+        reports = {}
+        for item, row in zip(self.plan, studies, strict=True):
+            key = (row["case"], int(row["seed"]), row["arm"])
+            self.assertEqual(key, (item["case"]["id"], item["seed"], item["label"]))
+            reports[key] = {"summary": {"candidate_median_ms": float(row["confirmed_ms"])}}
+            detail = receipt["diagnostics"][item["path"]]
+            self.assertEqual(int(row["distinct"]), detail["distinct_configurations"])
+            self.assertEqual(int(row["duplicates"]), detail["repeated_attempts"])
+            self.assertEqual(float(row["search_best_ms"]), detail["best_so_far_ms"][-1])
+        for name, value in analysis.comparisons(self.design, reports).items():
+            self.assertEqual(receipt[name], value)
+
     def test_initialization_requires_matching_workflow_marker_and_full_time_window(self):
         limits = controller.INITIALIZATION
-        self.assertFalse(limits.closed)
         self.assertEqual(limits.authorization, "faac-init-20261213-5090")
         self.assertEqual(limits.approved_usd - limits.prior_usd, 4)
         self.assertEqual(limits.total_seconds - limits.prior_seconds, 130 * 60)
@@ -85,7 +149,11 @@ class InitializationExecutionTests(unittest.TestCase):
         def check():
             controller.authorization_guard(suite="transfer", work_seconds=limits.max_work_seconds)
 
+        # Exercise the original admission checks under an unconsumed test policy.
         with (
+            patch.object(
+                controller, "INITIALIZATION", replace(limits, closed=False, reconciled_markers=())
+            ),
             patch.dict(os.environ, env),
             patch.object(controller, "git", return_value=sha),
             patch.object(controller.time, "time", return_value=limits.expires - 7800) as clock,

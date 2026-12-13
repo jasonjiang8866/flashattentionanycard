@@ -627,6 +627,10 @@ class TransferLifecycleTests(unittest.TestCase):
         }
         for changed in (
             {},
+            {"mounts": None},
+            {"mounts": ""},
+            {"mounts": False},
+            {"mounts": {"workspace": "persistent"}},
             {"mounts": [{"id": "persistent"}]},
             {"mounts": [], "id": "other"},
             {"mounts": [], "env": {}},
@@ -645,6 +649,33 @@ class TransferLifecycleTests(unittest.TestCase):
         self.assertEqual(
             cross_gpu.read(self.out / "cleanup.json")["cost"], "unverified_no_local_intent"
         )
+
+    def test_cleanup_handles_empty_mount_maps_and_rejects_inventory_conflicts(self):
+        api = Mock()
+        pod = {
+            "id": "mapped1",
+            "name": c.TRANSFER.authorization + "-1234",
+            "mounts": {},
+            "env": {
+                c.OWNER: provider.REPOSITORY,
+                "FAAC_AUTHORIZATION": c.TRANSFER.authorization,
+                "FAAC_RUN_ID": "1234",
+            },
+        }
+        api.call.return_value = pod
+        for mounts in ({"workspace": "volume"}, ["persistent"], False, None, ""):
+            with self.subTest(mounts=mounts):
+                api.listing.return_value = [{**pod, "mounts": mounts}]
+                with self.assertRaisesRegex(RuntimeError, "persistent mount"):
+                    c.cleanup(api, suite="transfer")
+                self.assertTrue(all("DELETE" not in call.args for call in api.call.call_args_list))
+        api.listing.side_effect = [[pod]] + [[]] * 8
+        with patch.object(c.time, "sleep"):
+            c.cleanup(api, suite="transfer")
+        api.call.assert_called_with("/pods/mapped1", "DELETE")
+        result = cross_gpu.read(self.out / "cleanup.json")
+        self.assertEqual(result["consecutive_absent_checks"], 8)
+        self.assertEqual(result["status"], "verified_absent")
 
     def test_post_preflight_guard_stops_before_intent_or_create(self):
         api = Mock()

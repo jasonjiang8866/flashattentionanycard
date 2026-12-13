@@ -2,6 +2,8 @@
 
 The earlier 5090 GEMM seed 1 search visited 19 distinct configurations in 24 warm attempts and 22 in 24 cold attempts. Warm missed both the cold seed 1 winner and the grid seed 0 winner. This prospective comparison asks whether three source-ranked configurations improve final latency relative to giving TPE three random legal starting configurations. [Original acceptance](TRANSFER_ACCEPTANCE.md) · [Trial analysis](https://github.com/jasonjiang8866/flashattentionanycard/pull/24)
 
+**Measured 2026-12-13 (SGT).** See [results, coverage and cleanup recovery](INITIALIZATION_RESULTS.md). The single-use grant is closed. No formal paid acceptance receipt was issued. The details below document the original protocol.
+
 ## Frozen design
 
 Use one RTX 5090, the accepted workload image, and the accepted RTX 4090 cold TPE seed 0 study. For each workload and target search seed 2–7, run the three arms below with the same multivariate TPE settings. Target seeds 0 and 1 supplied the exploratory observation and are excluded from this comparison.
@@ -38,11 +40,11 @@ cmp plan.json runpod/evidence/initialization-plan-v1.json
 python -m runpod.plan_initialization pilot.tar.gz --rehearse
 ```
 
-The rehearsal exercises the actual Optuna search loop and SQLite trial history with a constant synthetic objective. It checks every queue position, count and returned objective and emits only counts. GPU timing and held-out confirmations require a separate paid authorization. The previous cumulative accounting reserve is US$1.39 and 3,027 seconds.
+The rehearsal exercises the actual Optuna search loop and SQLite trial history with a constant synthetic objective. It checks every queue position, count and returned objective and emits only counts. Any new GPU execution requires a fresh authorization. The original accounting reserve was US$1.39 and 3,027 seconds.
 
 ## Execution and independent verification
 
-The manual [transfer workflow](../.github/workflows/runpod-gpu-transfer.yml) and its [independent cleanup observer](../.github/workflows/runpod-transfer-cleanup.yml) select the initialization protocol together. The older 16-study contract remains available for replay with the default local settings. The paid switch defaults to false. The 2026-12-13 approval covers one RTX 5090 allocation. Admission requires room for the full work and cleanup window before 2026-12-15 00:00 UTC. A persisted marker consumes the grant before creation. An operator can inspect the offline counts and conservative cost ceiling without an account key.
+The manual [transfer workflow](../.github/workflows/runpod-gpu-transfer.yml) and its [independent cleanup observer](../.github/workflows/runpod-transfer-cleanup.yml) select the initialization protocol together. The older 16-study contract remains available for replay with the default local settings. The closed policy prevents further launches. The 2026-12-13 approval covered one RTX 5090 allocation. Admission requires room for the full work and cleanup window before 2026-12-15 00:00 UTC. A persisted marker consumes the grant before creation. An operator can inspect the offline counts and conservative cost ceiling without an account key.
 
 ```bash
 FAAC_INITIALIZATION_STUDY=1 python -m runpod.paid_smoke plan --suite transfer
