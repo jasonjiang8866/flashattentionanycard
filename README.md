@@ -10,11 +10,12 @@ It targets Linux + NVIDIA CUDA with compute capability 8.0 or newer, including A
 
 ## Project progress
 
-Updated **2026-12-05 (SGT)**. **RTX 4090 → RTX 5090 transfer execution and independent
-acceptance passed**: 25 GPU tests, 16 target studies, **288 attempts** and **96 confirmation
-pairs**. This pilot showed no warm-start benefit; GEMM seed 1 warm latency was 9.41% higher
-than cold TPE, while the other three comparisons were within 0.04%.
-[Full results, limitations and reproduction](runpod/TRANSFER_ACCEPTANCE.md).
+Updated **2026-12-13 (SGT)**. The [RTX 5090 initialization comparison](runpod/INITIALIZATION_RESULTS.md)
+completed 25 GPU tests, 36 searches, **648 attempts** and **216 paired confirmations**.
+Across seeds 2–7, the three best RTX 4090 configurations gave median latency changes of
+**-0.382% for GEMM** and **+0.040% for RMSNorm** relative to three random legal configurations.
+Negative values favor the source configurations. They won 3 of 6 seeds on each workload.
+[Cleanup required recovery](runpod/INITIALIZATION_RESULTS.md#recovery-and-accounting).
 
 | Milestone | Verified status | Evidence / next deliverable |
 |---|---|---|
@@ -24,6 +25,7 @@ than cold TPE, while the other three comparisons were within 0.04%.
 | Evidence and CPU diagnostics | Acceptance/provenance/budget records committed; deterministic diagnostics rebuilt from the hash-pinned archive | [Acceptance and reproduction](runpod/PILOT_ACCEPTANCE.md), [diagnostic report](runpod/evidence/pilot-20261129-diagnostics.md) |
 | Cross-GPU preparation and verification | Source preparation and 16-study cold/warm checker merged in #19; diagnostics merged in #18 | [Cross-GPU contract](runpod/CROSS_GPU.md) |
 | Cross-GPU execution and acceptance | Accepted on RTX 5090; all 288 attempts complete, independent cleanup and local receipt reconstruction passed; one-off authorization closed | [Transfer acceptance](runpod/TRANSFER_ACCEPTANCE.md) |
+| RTX 5090 initialization comparison | Six new seeds per workload with cold TPE, three source points or three random legal points. One-off grant closed. | [Results and coverage](runpod/INITIALIZATION_RESULTS.md) |
 
 In the earlier **RTX 4090 source pilot**, RMSNorm's paired median speedups versus PyTorch were **1.270–1.278×**. GEMM ranged
 from **0.889–1.012×**, including regressions for Random seed 0 and Grid seed 1.
@@ -40,11 +42,10 @@ pilot allowance. These are estimates, not provider invoices. The accepted one-of
 **closed against further paid launches**; remaining accounting headroom does not reopen it.
 The old smoke window also remains expired. See [records and budget accounting](runpod/PILOT_ACCEPTANCE.md).
 
-The accepted RTX 5090 target added an estimated **$0.580383 / 24.95 minutes**. Including
-the prior reserve gives **$1.380383 / 50.45 minutes**, within the cumulative $10 / 500-minute
-ceiling. Its Pod was independently confirmed absent. Preserve at least **$1.39 / 3,027 seconds**
-for accounting under any future authorization. Next: CPU-only source/target trial diagnostics;
-no additional paid attempt is authorized by the remaining balance.
+In the [first RTX 5090 pilot](runpod/TRANSFER_ACCEPTANCE.md), warm GEMM seed 1 was 9.41% slower than cold TPE.
+The [follow-up](runpod/INITIALIZATION_RESULTS.md) checks both coverage and independently confirmed latency.
+The original cleanup failed. A recovery job removed the Pod and an independent observer verified absence.
+Formal paid acceptance was withheld. This run consumed its one-off approval.
 
 See the [measurement protocol](runpod/MEASUREMENT.md) for frozen winners, held-out input seeds,
 alternating execution order, raw samples and statistical limitations.

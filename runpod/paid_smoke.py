@@ -538,7 +538,10 @@ def cleanup(api, *, suite="smoke"):
                 if (
                     detail.get("id") != pod_id
                     or not owned(detail, state, suite=suite)
-                    or detail.get("mounts") != []
+                    # RunPod v2 returned {} for the unmounted 5090. Also support [].
+                    # Require an explicit empty container in the live detail.
+                    or detail.get("mounts") not in ([], {})
+                    or ("mounts" in matches[0] and matches[0]["mounts"] not in ([], {}))
                 ):
                     raise RuntimeError(
                         "Cannot verify Pod ownership and absence of persistent mounts"
