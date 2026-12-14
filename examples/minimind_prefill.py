@@ -155,7 +155,22 @@ def check_shape(native, candidate, norms, tokens):
     }, activation[0]
 
 
-def paired_times(native, candidate, warmup, repeats, inner, tokens):
+def paired_stats(samples, tokens=None):
+    stats = {name: sample_statistics(values) for name, values in samples.items()}
+    baseline, experiment = (stats[name]["latency_ms"] for name in ("native", "triton"))
+    if tokens is not None:
+        for entry in stats.values():
+            entry["tokens_per_second"] = tokens * 1000 / entry["latency_ms"]
+        stats["tokens_per_second_change_pct"] = (baseline / experiment - 1) * 100
+    stats.update(
+        speedup=baseline / experiment, latency_change_pct=(experiment / baseline - 1) * 100
+    )
+    return stats
+
+
+def paired_times(native, candidate, warmup, repeats, inner, tokens, *, units=None):
+    # One graph replay can contain a whole batch of isolated operations.
+    units = inner if units is None else units
     calls = (("native", native), ("triton", candidate))
     samples = {key: [] for key, _ in calls}
     for _ in range(warmup):
@@ -168,17 +183,8 @@ def paired_times(native, candidate, warmup, repeats, inner, tokens):
             for _ in range(inner):
                 call()
             torch.cuda.synchronize()
-            samples[name].append((perf_counter_ns() - start) / (inner * 1e6))
-    stats = {name: sample_statistics(values) for name, values in samples.items()}
-    baseline, experiment = (stats[name]["latency_ms"] for name, _ in calls)
-    if tokens is not None:
-        for entry in stats.values():
-            entry["tokens_per_second"] = tokens * 1000 / entry["latency_ms"]
-        stats["tokens_per_second_change_pct"] = (baseline / experiment - 1) * 100
-    stats.update(
-        speedup=baseline / experiment, latency_change_pct=(experiment / baseline - 1) * 100
-    )
-    return stats
+            samples[name].append((perf_counter_ns() - start) / (units * 1e6))
+    return paired_stats(samples, tokens)
 
 
 def bench_shape(native, candidate, norms, tokens, activation, args):
@@ -281,6 +287,12 @@ def run(args):
         report["correctness"][length] = checks
         inputs[length] = (ids, activation)
     report["passed"] = all(item["passed"] for item in report["correctness"].values())
+    if cuda and report["passed"] and args.diagnostics:
+        from examples import minimind_diagnostics as diagnostics
+
+        plans, checks = diagnostics.prepare(native, candidate, norms, inputs, args)
+        report["diagnostics"] = {"checks": checks}
+        report["passed"] = all(check["passed"] for check in checks.values())
     if cuda and report["passed"]:
         report["protocol"] = {
             "timer": "synchronized eager wall time, alternating AB/BA",
@@ -291,7 +303,9 @@ def run(args):
         }
         for length in args.lengths:
             report["timings"][length] = bench_shape(native, candidate, norms, *inputs[length], args)
-        report["cuda_status"] = "passed"
+        if args.diagnostics:
+            diagnostics.measure(plans, norms, report, args)
+        report["cuda_status"] = "passed" if report["passed"] else "failed"
     elif cuda:
         report["cuda_status"] = "failed"
     return report
@@ -310,12 +324,28 @@ def main():
     parser.add_argument("--warmup", type=int, default=10)
     parser.add_argument("--repeats", type=int, default=30)
     parser.add_argument("--op-inner", type=int, default=32)
+    parser.add_argument(
+        "--diagnostics", action="store_true", help="Also compare static eager and CUDA Graph replay"
+    )
+    parser.add_argument(
+        "--trace-dir", type=Path, help="Enable diagnostics and export separate CPU/CUDA traces"
+    )
     parser.add_argument("--output", type=Path, help="Write JSON here (stdout by default)")
     args = parser.parse_args()
     if min(args.batch, args.warmup, args.op_inner, *args.lengths) < 1 or args.repeats < 3:
         parser.error("Sizes and warmup must be positive, repeats must be at least 3")
     if max(args.lengths) > 32768 or len(set(args.lengths)) != len(args.lengths):
         parser.error("Supply distinct sequence lengths up to 32768")
+    args.diagnostics = args.diagnostics or args.trace_dir is not None
+    if args.diagnostics and (args.device != "cuda" or args.repeats % 2):
+        parser.error("Diagnostics require --device cuda and an even number of paired repeats")
+    if args.trace_dir is not None:
+        if args.trace_dir.exists() and (
+            not args.trace_dir.is_dir() or any(args.trace_dir.iterdir())
+        ):
+            parser.error("Use a new or empty trace directory for each run")
+        if args.output and args.output.resolve().is_relative_to(args.trace_dir.resolve()):
+            parser.error("Write --output outside the trace directory")
     report = run(args)
     payload = json.dumps(report, indent=2, allow_nan=False)
     if args.output:

@@ -2,6 +2,8 @@
 
 Does replacing two RMSNorms per decoder block improve eager prefill? The native arm loads the unmodified upstream model. Its copy shares the same parameter values and keeps the tied LM head, Q/K norms, final norm and attention implementation. Only `input_layernorm` and `post_attention_layernorm` in each of the eight blocks use the adapter. The adapter flattens contiguous B×S rows, passes the original weight and module epsilon, and restores the input shape. Each successful launch increments its module's counter.
 
+For the follow-up experiment, see [CUDA Graph and profiler diagnostics](#cuda-graph-and-profiler-diagnostics). The December 13 measurements below used eager execution only.
+
 ## RTX 4090 results · 2026-12-13
 
 **RMSNorm took 46% less time. End-to-end prefill was effectively tied.** The median throughput gain stayed below 0.5% at both lengths, and the sign of the paired latency difference depended on execution order.
@@ -70,6 +72,51 @@ CUDA_VISIBLE_DEVICES=0 python -m examples.minimind_prefill --device cuda \
 - All computations use eval/inference mode. Both FP16 arms take identical seeded token IDs, disable KV caching and return all positions and 6,400 logits per position. Each adapter is checked against its upstream module on the same activation (atol/rtol 0.002/0.002). The final logits of the two independent forwards must agree at atol/rtol 0.05/0.01. All fixtures include S=127. Nonfinite values or a numerical mismatch fail the CLI before timing. Coverage failures raise an error.
 - The isolated norm uses the captured input to block 0, at [B,S,768], including the adapter's reshape and output allocation. Fixed parameters are `ROWS_PER_CTA=4`, `num_warps=4`, `BLOCK=1024`. Every prefill calls the kernel exactly 16 times. The JSON records per-layer counts during validation and during measurement, plus the separate operator calls.
 - After correctness and warmup, each pair alternates native-first and Triton-first. Both arms use synchronized host wall time, including eager dispatch. One operator sample averages 32 hot calls. Each model sample times one full forward. Under `timings.<S>`, `rmsnorm` and `prefill` retain all samples, median (`latency_ms`), MAD, percent latency change and native/Triton speedup. Prefill throughput is B×S×1000 / median ms. Values below 1× indicate a slowdown.
+
+## CUDA Graph and profiler diagnostics
+
+The isolated norm saved about 14 µs per call in the original run. The entire forward saved only 10–14 µs. To investigate where the time goes, compare both backends within each mode on one GPU.
+
+| Mode | Prefill computation | Question |
+|---|---|---|
+| `eager` | Original MiniMind forward and all logits | Can we reproduce the first run? |
+| `static_eager` | Embedding, original decoder blocks, final norm and LM head on fixed inputs | How much does the change to a capturable forward affect the result? |
+| `graph` | Replay of the exact `static_eager` computation | Does reducing per-op host dispatch change the native/Triton gap? |
+
+The [pinned upstream model](https://github.com/jingyaogong/minimind/blob/96de8920ad12d888fb5c1c8ab4a42065f4c2ed98/model/model_minimind.py) checks `freqs_cos[0, 0]` in Python on every forward. A CUDA scalar read blocks ordinary graph capture. The static paths check initialized RoPE buffers before capture and omit that branch, the unused auxiliary loss and the output container. Compare replay to **static eager** to control for these changes. The difference between the two eager modes includes all three changes.
+
+**Validation so far.** On CPU with the pinned SFT checkpoint, B=1 and S=127, 128 and 512, both static paths matched the original FP32 logits exactly. CPU traces showed one `aten::_local_scalar_dense` per native upstream forward and zero in the static path. CUDA replay and its performance remain unmeasured. The CPU regression also checks the scalar read at B=2 and S=127.
+
+### Run on an available GPU
+
+Use the checkout, pinned environment and inputs from [Reproduce](#reproduce). Keep the GPU idle and use a fresh trace directory. For the default two lengths the command produces 20 Chrome traces, one per workload, mode, backend and length. It uses the local device and makes no provisioning requests.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python -m examples.minimind_prefill --device cuda \
+  --minimind ../minimind --checkpoint ../full_sft_768.pth \
+  --batch 1 --lengths 128 512 --warmup 10 --repeats 30 --op-inner 32 \
+  --trace-dir results/minimind-traces --output results/minimind-diagnostics.json
+python -m examples.minimind_summary results/minimind-diagnostics.json
+```
+
+Use `--diagnostics` in place of `--trace-dir DIR` to run the unprofiled comparisons alone. Omitting both keeps the original CLI and report layout. For a quick offline comparison of the archived eager samples, run `python -m examples.minimind_summary runpod/evidence/minimind-20261213-record.json`.
+
+### Interpret the results
+
+1. **Correctness first.** After the original tolerance checks, static and replay outputs must match each backend's own eager result exactly, including S=127. The runner fills the captured output with NaNs before the validation replay. It checks actual adapter counts during capture and counts replay submissions separately. Capture failures never switch to eager.
+2. **Unprofiled latency.** The original `timings` hold eager wall samples. `diagnostics.measurements.<S>.<workload>.<mode>` adds the other wall samples and order splits. Use even repeat counts. Each isolated graph contains 32 norm calls by default, each model graph one prefill. All reported latencies are per unit. Compare p50, MAD and both order splits before drawing conclusions.
+3. **Submission and stream spans.** A second alternating pass records host time through submission and elapsed CUDA event time on the same stream. Submission includes any blocking inside the call. The stream can wait for host work. These clocks overlap, so subtracting them cannot isolate Python time.
+4. **Profiler evidence.** Only after timing finishes does Kineto record a separate sample per trace. The submitting thread's nested ranges are charged once in priority order to launch APIs, synchronization APIs, other CUDA APIs, ATen, Python frames and remaining time. Python frames can include uninstrumented native work. The GPU section merges overlapping kernel intervals and reports gaps between them. Other work such as copies can occupy those gaps. Raw trace totals are per sample in µs. The summary divides by the unit count. Profiling perturbs execution, so use wall samples for speedups.
+
+Inspect traces in Perfetto. Missing Python frames, CUDA activity, expected launch type or Triton kernel counts invalidate the trace run. Look for `diagnostics.trace_error` in the report. This requires Kineto/CUPTI with individual graph kernels visible. Traces may include local paths, so check them before sharing.
+
+The optional GPU integration test uses the pinned source and seeded weights. To exercise the CPU regression with official weights, use the second command.
+
+```bash
+MINIMIND_SOURCE=../minimind python -m pytest -q examples/test_minimind_diagnostics.py -m gpu
+OMP_NUM_THREADS=2 MINIMIND_SOURCE=../minimind MINIMIND_CHECKPOINT=../full_sft_768.pth \
+  python -m pytest -q examples -m 'not compile and not gpu'
+```
 
 ## Single RTX 4090 validation on RunPod
 
