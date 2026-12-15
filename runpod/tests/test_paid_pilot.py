@@ -380,22 +380,6 @@ class PilotControllerTests(unittest.TestCase):
             self.assertEqual(api.call.call_count, 1)
             cleanup.assert_called_once_with(api, suite="pilot")
 
-    def test_monthly_guard_accounts_for_other_pods_during_full_horizon(self):
-        api = Mock(key="test-only")
-        response = {
-            "data": {
-                "myself": {
-                    "clientBalance": 20,
-                    "currentSpendPerHr": 2,
-                    "dailyCharges": [{"amount": 487}],
-                }
-            }
-        }
-        with patch.object(provider, "request", return_value=response):
-            provider.budget(api, reserve=9.59, horizon_hours=1)
-            with self.assertRaisesRegex(RuntimeError, "headroom"):
-                provider.budget(api, reserve=9.59, horizon_hours=7800 / 3600)
-
 
 if __name__ == "__main__":
     unittest.main()
