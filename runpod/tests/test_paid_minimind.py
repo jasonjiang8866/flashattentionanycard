@@ -11,10 +11,32 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from bo_kernel_tuner.tuner.worker import sample_statistics
+from examples.minimind_summary import order_summary
+from examples.minimind_trace import summarize_trace
+from runpod import minimind_trace_check as checks
 from runpod import minimind_worker, provider
 from runpod import paid_minimind as mini
 from runpod import paid_smoke as controller
 from runpod.paid_policy import MINIMIND
+
+
+def synthetic_trace(label, graph, kernels, folder):
+    def event(cat, name):
+        return {"cat": cat, "name": name, "ph": "X", "pid": 1, "tid": 1, "ts": 1, "dur": 2}
+
+    trace = {
+        "traceEvents": [
+            event("user_annotation", label),
+            event("python_function", "caller"),
+            event("cuda_runtime", "cudaGraphLaunch" if graph else "cudaLaunchKernel"),
+            event("kernel", "gemm"),
+            *[event("kernel", "_rmsnorm") for _ in range(kernels)],
+        ]
+    }
+    path = folder / f"{label}.json"
+    path.write_text(json.dumps(trace))
+    summary = summarize_trace(trace, label, graph=graph, triton_kernels=kernels)
+    return {"file": path.name, "sha256": mini.sha256(path), **summary}
 
 
 def synthetic_pair(tokens=None):
@@ -196,6 +218,98 @@ class MiniMindValidation(unittest.TestCase):
         with self.assertRaises(ValueError):
             mini.stage()
 
+    @patch.dict(os.environ, {"FAAC_MINIMIND_TRACE": "1"})
+    def test_trace_admission_and_staged_package(self):
+        cost = controller.quote(1.5, suite="minimind")
+        self.assertEqual((cost["approved_usd"], cost["approved_seconds"]), (1, 2400))
+        self.assertLess(cost["planned_total_usd"], 0.76)
+        self.assertEqual(cost["planned_total_seconds"], 1800)
+        self.assertTrue(MINIMIND.closed)
+        self.assertNotEqual(controller.policy("minimind").marker, MINIMIND.marker)
+        with patch.dict(os.environ, {"GITHUB_WORKFLOW_REF": "foreign"}):
+            with self.assertRaisesRegex(RuntimeError, "reviewed workflow|closed"):
+                controller.authorization_guard(suite="minimind")
+        digest = hashlib.sha256(b"synthetic").hexdigest()
+        with patch.object(mini, "MODEL_SHA", digest), patch.object(mini, "WEIGHTS_SHA", digest):
+            mini.stage()
+        evidence = mini.provenance(self.head)
+        _, env = mini.worker_payload(evidence)
+        self.assertEqual(env["FAAC_MINIMIND_TRACE"], "1")
+        dest = self.root / "trace-worker"
+        minimind_worker.unpack(evidence["parts"], self.stage, dest, evidence["config_sha256"])
+        for name, expected in mini.trace_sources().items():
+            self.assertEqual(mini.sha256(dest / "examples" / name), expected)
+        with self.assertRaises(KeyError):
+            mini.verify_execution(evidence, fake_result(evidence), "1234", self.root)
+
+    def test_trace_archive_replay_and_tamper_rejection(self):
+        result = fake_result(self.evidence)
+        report = result["report"]
+        names = report["eps"]
+        exact = {"passed": True, "max_abs": 0, "mean_abs": 0, "atol": 0, "rtol": 0}
+        gate = {
+            "passed": True,
+            "against_same_arm_eager": {
+                f"{mode}_{arm}": exact
+                for mode in ("static_eager", "graph_prefill", "graph_rmsnorm")
+                for arm in ("native", "triton")
+            },
+            "triton_calls_at_capture": {
+                "prefill": dict.fromkeys(names, 1),
+                "rmsnorm": checks.counts(names, "rmsnorm", 32),
+            },
+        }
+        measurements = {}
+        report["diagnostics"] = {
+            "checks": dict.fromkeys(("127", "128", "512"), gate),
+            "protocol": {"profiler": "separate pass", "side_stream_warmup": 10},
+            "measurements": measurements,
+        }
+        traces = self.root / "traces"
+        traces.mkdir()
+        for length in ("128", "512"):
+            measurements[length] = {}
+            for workload, modes in checks.MODES.items():
+                prefill = workload == "prefill"
+                units = 1 if prefill else 32
+                rows = measurements[length][workload] = {}
+                for mode in modes:
+                    graph = mode == "graph"
+                    n = {"eager": 40 if prefill else 970, "static_eager": 80, "graph": 0}[mode]
+                    wall = report["timings"][length][workload]
+                    rows[mode] = {
+                        "units_per_sample": units,
+                        "submissions_per_sample": 1 if graph else units,
+                        "additional_python_adapter_calls": checks.counts(names, workload, n),
+                        "replays_including_check_and_warmups": {"native": 81, "triton": 81},
+                        "host_submit": synthetic_pair(),
+                        "stream_span": synthetic_pair(),
+                        "wall": wall,
+                        "wall_order": order_summary(wall),
+                        "traces": {},
+                    }
+                    for arm in ("native", "triton"):
+                        label = f"s{length}-{workload}-{mode}-{arm}"
+                        data = synthetic_trace(label, graph, (16 if prefill else 32) if arm=="triton" else 0, traces)
+                        rows[mode]["traces"][arm] = data
+        path = self.root / "minimind.tar.gz"
+        result["archive"] = minimind_worker.archive_traces(self.root, path)
+        verify = lambda: checks.verify_traces(result, path, mini.check_timings)
+        self.assertEqual(verify()["traces"], 20)
+        row = measurements["128"]["prefill"]["graph"]
+        row["replays_including_check_and_warmups"]["triton"] -= 1
+        with self.assertRaisesRegex(ValueError, "invocation"):
+            verify()
+        row["replays_including_check_and_warmups"]["triton"] += 1
+        row["traces"]["native"]["device"]["kernel_sum_us"] += 1
+        with self.assertRaisesRegex(ValueError, "timeline"):
+            verify()
+        row["traces"]["native"]["device"]["kernel_sum_us"] -= 1
+        next(traces.iterdir()).unlink()
+        result["archive"] = minimind_worker.archive_traces(self.root, path)
+        with self.assertRaisesRegex(ValueError, "Missing profiler"):
+            verify()
+
     def test_price_time_and_no_fallback(self):
         cost = self.evidence["cost"]
         self.assertEqual((cost["approved_usd"], cost["approved_seconds"]), (10, 60000))
@@ -275,10 +389,9 @@ class MiniMindValidation(unittest.TestCase):
     def enter_open_policy(self):
         # Replay the pre-acceptance state only inside the simulated lifecycle.
         grant = replace(MINIMIND, closed=False, reconciled_markers=())
-        for module in (mini, controller):
-            mock_policy = patch.object(module, "MINIMIND", grant)
-            mock_policy.start()
-            self.addCleanup(mock_policy.stop)
+        mock_policy = patch.object(controller, "MINIMIND", grant)
+        mock_policy.start()
+        self.addCleanup(mock_policy.stop)
 
     def test_one_create_and_accepted_slowdown_only_after_independent_cleanup(self):
         self.enter_open_policy()

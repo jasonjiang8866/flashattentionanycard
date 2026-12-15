@@ -7,6 +7,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 from http.server import ThreadingHTTPServer
@@ -21,6 +22,13 @@ else:
     from runpod import transfer_worker as receiver
 
 TARGET = "NVIDIA GeForce RTX 4090"
+TRACE_FILES = (
+    "__init__.py",
+    "minimind_prefill.py",
+    "minimind_diagnostics.py",
+    "minimind_summary.py",
+    "minimind_trace.py",
+)
 
 
 class Handler(receiver.Handler):
@@ -44,18 +52,23 @@ def unpack(parts, folder, destination, expected):
     if base.digest(bundle) != expected:
         raise ValueError("MiniMind input bundle changed")
     # Only the reviewed, hash-bound source files and wheels are installed.
+    tracing = os.environ.get("FAAC_MINIMIND_TRACE") == "1"
+    runners = TRACE_FILES if tracing else ("minimind_prefill.py",)
+    if tracing:
+        (destination / "examples").mkdir()
     with ZipFile(bundle) as archive:
         for item in archive.infolist():
             name = item.filename
             if name not in {
                 "model_minimind.py",
-                "minimind_prefill.py",
+                *runners,
                 "full_sft_768.pth",
             } and not name.endswith(".whl"):
                 raise ValueError("Unexpected input")
             if Path(name).name != name:
                 raise ValueError("Unexpected input path")
-            with archive.open(item) as source, (destination / name).open("xb") as target:
+            parent = destination / "examples" if tracing and name in runners else destination
+            with archive.open(item) as source, (parent / name).open("xb") as target:
                 shutil.copyfileobj(source, target)
     (destination / "model").mkdir()
     (destination / "model_minimind.py").rename(destination / "model/model_minimind.py")
@@ -88,7 +101,11 @@ def execute(folder):
     )
     (folder / "phase").write_text("prefill")
     sys.path.insert(0, str(folder))
-    import minimind_prefill as runner
+    tracing = os.environ.get("FAAC_MINIMIND_TRACE") == "1"
+    if tracing:
+        from examples import minimind_prefill as runner
+    else:
+        import minimind_prefill as runner
 
     argv = [
         "minimind_prefill",
@@ -101,6 +118,8 @@ def execute(folder):
         "--output",
         str(folder / "report.json"),
     ]
+    if tracing:
+        argv.extend(["--trace-dir", str(folder / "traces")])
     sys.argv = argv
     code = runner.main()
     report = json.loads((folder / "report.json").read_text())
@@ -116,6 +135,15 @@ def execute(folder):
         json.dumps({"report": report, "gpu_tests": count}, allow_nan=False)
     )
     return code
+
+
+def archive_traces(folder, path):
+    # Export just the profiler JSONs. Never include logs, environment or weights.
+    with tarfile.open(path, "w:gz", compresslevel=3) as archive:
+        for trace in sorted((folder / "traces").glob("*.json")):
+            if trace.is_file() and not trace.is_symlink():
+                archive.add(trace, arcname=trace.name)
+    return {"size": path.stat().st_size, "sha256": base.digest(path)}
 
 
 def work():
@@ -156,6 +184,9 @@ def work():
                 raise
         if (folder / "phase").is_file():
             result["phase"] = (folder / "phase").read_text()
+        if (folder / "traces").is_dir():
+            base.ARCHIVE = folder / "minimind.tar.gz"
+            result["archive"] = archive_traces(folder, base.ARCHIVE)
         path = folder / "evidence.json"
         if path.exists():
             result.update(json.loads(path.read_text()))
@@ -172,7 +203,15 @@ def work():
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["execute"]:
-        raise SystemExit(execute(Path(sys.argv[2])))
+        folder = Path(sys.argv[2])
+        try:
+            raise SystemExit(execute(folder))
+        except Exception as exc:
+            # A phase and exception class are sufficient for triage. No raw traceback.
+            marker = folder / "phase"
+            phase = marker.read_text() if marker.is_file() else "startup"
+            marker.write_text(f"{phase}/{type(exc).__name__}")
+            raise
     base.TOKEN = os.environ.pop("FAAC_RESULT_TOKEN")
     PARTS = json.loads(os.environ["FAAC_PARTS"])
     if not base.TOKEN or not 1 <= len(PARTS) <= 6:

@@ -180,7 +180,8 @@ def test_replay_units_and_separate_event_and_profiler_passes(diag, monkeypatch, 
 
     def incomplete(path, call, **kwargs):
         assert "".join(order) == ("NT" + "NTTN" * 2) * 2
-        assert kwargs == {"graph": True, "inner": 1, "triton_kernels": 0}
+        expected = 2 if path.stem.endswith("triton") else 0
+        assert kwargs == {"graph": True, "inner": 1, "triton_kernels": expected}
         raise trace.IncompleteTrace("missing CUPTI")
 
     monkeypatch.setattr(trace, "profile_case", incomplete)
@@ -191,7 +192,7 @@ def test_replay_units_and_separate_event_and_profiler_passes(diag, monkeypatch, 
     assert row["stream_span"]["triton"]["latency_ms"] == 1.75
     assert row["additional_python_adapter_calls"] == {diag.FIRST: 0}
     assert row["replays_including_check_and_warmups"] == {"native": 11, "triton": 11}
-    assert not report["passed"] and report["diagnostics"]["trace_error"] == "missing CUPTI"
+    assert not report["passed"] and report["diagnostics"]["trace_error"].count("missing CUPTI") == 2
     with pytest.raises(ValueError, match="CUPTI"):
         list(summary.summary(report))
 
