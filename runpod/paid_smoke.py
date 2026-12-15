@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from runpod.paid_policy import INITIALIZATION, MINIMIND, PILOT, TRANSFER, PaidPolicy
+from runpod.paid_policy import INITIALIZATION, MINIMIND, MINIMIND_TRACE, PILOT, TRANSFER, PaidPolicy
 from runpod.provider import (
     IMAGE,
     MIG,
@@ -97,9 +97,13 @@ def initialization_mode():
     return os.environ.get("FAAC_INITIALIZATION_STUDY") == "1"
 
 
+def trace_mode():
+    return os.environ.get("FAAC_MINIMIND_TRACE") == "1"
+
+
 def policy(suite="smoke"):
     if suite == "minimind":
-        return MINIMIND
+        return MINIMIND_TRACE if trace_mode() else MINIMIND
     if suite == "transfer":
         return INITIALIZATION if initialization_mode() else TRANSFER
     if suite == "pilot":
@@ -130,7 +134,7 @@ def workload_plan(suite):
     if suite == "minimind":
         from runpod.paid_minimind import PLAN
 
-        return dict(PLAN)
+        return {**PLAN, "traces": 20} if trace_mode() else dict(PLAN)
     config = load_config("pilot" if suite == "transfer" else suite)
     if suite == "transfer" and initialization_mode():
         from runpod.initialization_runner import studies
@@ -366,6 +370,13 @@ def authorization_guard(*, require_marker=True, suite="smoke", work_seconds=None
             raise RuntimeError("Initialization requires the reviewed transfer workflow")
     elif limits.closed:
         raise RuntimeError("This paid authorization is closed after acceptance")
+    if (
+        suite == "minimind"
+        and trace_mode()
+        and os.environ.get("GITHUB_WORKFLOW_REF")
+        != (f"{REPOSITORY}/.github/workflows/runpod-gpu-minimind.yml@refs/heads/main")
+    ):
+        raise RuntimeError("MiniMind traces require the reviewed workflow")
     run = identity()
     if (
         os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
@@ -533,7 +544,7 @@ def cleanup(api, *, suite="smoke"):
             pod_id = matches[0].get("id", "")
             if not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", pod_id):
                 raise RuntimeError("Invalid Pod ID")
-            if suite == "transfer":
+            if suite == "transfer" or (suite == "minimind" and trace_mode()):
                 detail = api.call("/pods/" + pod_id)
                 if (
                     detail.get("id") != pod_id
@@ -786,9 +797,6 @@ def launch(api, *, suite="smoke"):
             if result.get("status") in {"accepted", "rejected", "partial"}:
                 # Worker returns only explicit evidence fields, never its environment.
                 save("result.json", result)
-                if suite == "minimind":
-                    experiment.verify_download(evidence, result, state=state)
-                    return
                 if result.get("archive"):
                     print("Phase: result transfer and independent CPU verification", flush=True)
                     download(
@@ -798,6 +806,9 @@ def launch(api, *, suite="smoke"):
                         result.get("archive_inline_base64"),
                         suite=suite,
                     )
+                if suite == "minimind":
+                    experiment.verify_download(evidence, result, state=state)
+                    return
                 if result.get("status") != "accepted":
                     raise RuntimeError("GPU experiment did not pass all acceptance gates")
                 if (

@@ -14,8 +14,7 @@ from zipfile import ZipFile
 from bo_kernel_tuner.tuner.worker import sample_statistics
 from runpod import paid_smoke as controller
 from runpod.launch import sha256
-from runpod.minimind_worker import TARGET
-from runpod.paid_policy import MINIMIND
+from runpod.minimind_worker import TARGET, TRACE_FILES
 from runpod.provider import IMAGE, SOURCE, finite
 from runpod.transfer_safety import receipt_window, work_verified
 
@@ -43,6 +42,10 @@ WORKERS = {
 }
 
 
+def trace_sources():
+    return {name: sha256(controller.ROOT / "examples" / name) for name in TRACE_FILES}
+
+
 def stage():
     model = STAGE / "model_minimind.py"
     weights = STAGE / "full_sft_768.pth"
@@ -53,8 +56,10 @@ def stage():
         raise ValueError("Missing Transformers wheel")
     bundle = STAGE / "input.zip"
     runner = controller.ROOT / "examples/minimind_prefill.py"
+    sources = trace_sources() if controller.trace_mode() else {}
+    runners = [runner.parent / name for name in sources] or [runner]
     with ZipFile(bundle, "w") as archive:
-        for path in [runner, model, weights, *wheels]:
+        for path in [*runners, model, weights, *wheels]:
             archive.write(path, path.name)
     parts = {}
     with bundle.open("rb") as stream:
@@ -65,6 +70,7 @@ def stage():
     if len(parts) > 6:
         raise ValueError("MiniMind input bundle too large")
     manifest = {
+        "trace_sources": sources,
         "parts": parts,
         "config_sha256": sha256(bundle),
         "runner_sha256": sha256(runner),
@@ -75,6 +81,8 @@ def stage():
 
 def provenance(head):
     manifest = json.loads((STAGE / "inputs.json").read_text())
+    if manifest["trace_sources"] != (trace_sources() if controller.trace_mode() else {}):
+        raise ValueError("Diagnostic sources changed after staging")
     if manifest["runner_sha256"] != sha256(controller.ROOT / "examples/minimind_prefill.py"):
         raise ValueError("Runner changed after staging")
     return {
@@ -123,7 +131,12 @@ for name, source in json.loads(zlib.decompress(base64.b64decode({encoded!r}))).i
     (folder / name).write_text(source)
 os.execv(sys.executable, [sys.executable, '-u', str(folder / 'minimind_worker.py')])
 """
-    return code, {"FAAC_PARTS": json.dumps(evidence["parts"])}
+    env = {"FAAC_PARTS": json.dumps(evidence["parts"])}
+    if controller.trace_mode():
+        if evidence["trace_sources"] != trace_sources():
+            raise ValueError("Diagnostic sources changed before launch")
+        env["FAAC_MINIMIND_TRACE"] = "1"
+    return code, env
 
 
 def deliver_inputs(url, token, deadline):
@@ -264,8 +277,19 @@ def verify_result(evidence, result, run_id):
     return {"report_sha256": digest, "speedups": summary}
 
 
+def verify_execution(evidence, result, run_id, directory):
+    summary = verify_result(evidence, result, run_id)
+    if controller.trace_mode():
+        from runpod.minimind_trace_check import verify_traces
+
+        if evidence["trace_sources"] != trace_sources():
+            raise ValueError("Diagnostic source mismatch")
+        summary["diagnostics"] = verify_traces(result, directory / "minimind.tar.gz", check_timings)
+    return summary
+
+
 def verify_download(evidence, result, *, state):
-    summary = verify_result(evidence, result, state["run_id"])
+    summary = verify_execution(evidence, result, state["run_id"], controller.OUT)
     now = time.time()
     work_verified(state["started_epoch"], state["deadline_epoch"], now)
     controller.save(
@@ -283,7 +307,8 @@ def finalize(origin, run_id, head):
     original, pending = read("cleanup"), read("acceptance")
     independent = json.loads((controller.OUT / "cleanup.json").read_text())
     cost = controller.quote(state["cost"]["gpu_hourly_usd"], suite="minimind")
-    name = MINIMIND.authorization + "-" + run_id
+    limits = controller.policy("minimind")
+    name = limits.authorization + "-" + run_id
     if (
         controller.git("rev-parse", "HEAD") != head
         or evidence["controller_sha"] != head
@@ -302,7 +327,7 @@ def finalize(origin, run_id, head):
         or evidence["gpu"] != TARGET
         or evidence["image"] != IMAGE
         or evidence["image_source_sha"] != SOURCE
-        or evidence["plan"] != PLAN
+        or evidence["plan"] != controller.workload_plan("minimind")
         or evidence["status"] != "preflight_passed"
         or evidence["runner_sha256"] != sha256(controller.ROOT / "examples/minimind_prefill.py")
         or evidence["cost"] != cost
@@ -326,16 +351,16 @@ def finalize(origin, run_id, head):
         run_id=run_id,
         observer_run_id=os.environ["GITHUB_RUN_ID"],
         observer_run_attempt=os.environ["GITHUB_RUN_ATTEMPT"],
-        limits=MINIMIND,
+        limits=limits,
     )
     elapsed = independent["checked_epoch"] - state["started_epoch"]
     estimate = elapsed * (cost["gpu_hourly_usd"] + controller.DISK_HOURLY) / 3600
     if (
-        elapsed + MINIMIND.prior_seconds > MINIMIND.total_seconds
-        or estimate + MINIMIND.prior_usd > MINIMIND.approved_usd
+        elapsed + limits.prior_seconds > limits.total_seconds
+        or estimate + limits.prior_usd > limits.approved_usd
     ):
         raise ValueError("Budget exceeded")
-    summary = verify_result(evidence, read("result"), run_id)
+    summary = verify_execution(evidence, read("result"), run_id, origin)
     if pending != {
         **summary,
         "status": "cleanup_pending",

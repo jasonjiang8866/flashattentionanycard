@@ -208,8 +208,9 @@ def measure(plans, norms, report, args):
 
 
 def profile_plans(plans, measurements, directory, norm_count):
-    from examples.minimind_trace import profile_case
+    from examples.minimind_trace import IncompleteTrace, profile_case
 
+    errors = []
     directory.mkdir(parents=True, exist_ok=True)
     for length, plan in plans.items():
         for workload, modes in plan.items():
@@ -219,10 +220,17 @@ def profile_plans(plans, measurements, directory, norm_count):
                 for arm, call in zip(ARMS, calls, strict=True):
                     label = f"s{length}-{workload}-{mode}-{arm}"
                     expected = row["units_per_sample"] if workload == "rmsnorm" else norm_count
-                    row["traces"][arm] = profile_case(
-                        directory / f"{label}.json",
-                        call,
-                        inner=row["submissions_per_sample"],
-                        graph=mode == "graph",
-                        triton_kernels=expected if arm == "triton" else 0,
-                    )
+                    try:
+                        row["traces"][arm] = profile_case(
+                            directory / f"{label}.json",
+                            call,
+                            inner=row["submissions_per_sample"],
+                            graph=mode == "graph",
+                            triton_kernels=expected if arm == "triton" else 0,
+                        )
+                    except IncompleteTrace as exc:
+                        # Collect the remaining files even if this profiler lacks
+                        # node-level evidence for one mode. Reject the run below.
+                        errors.append(str(exc))
+    if errors:
+        raise IncompleteTrace(" | ".join(errors))
