@@ -290,7 +290,9 @@ class MiniMindValidation(unittest.TestCase):
                     }
                     for arm in ("native", "triton"):
                         label = f"s{length}-{workload}-{mode}-{arm}"
-                        data = synthetic_trace(label, graph, (16 if prefill else 32) if arm=="triton" else 0, traces)
+                        data = synthetic_trace(
+                            label, graph, (16 if prefill else 32) if arm == "triton" else 0, traces
+                        )
                         rows[mode]["traces"][arm] = data
         path = self.root / "minimind.tar.gz"
         result["archive"] = minimind_worker.archive_traces(self.root, path)
