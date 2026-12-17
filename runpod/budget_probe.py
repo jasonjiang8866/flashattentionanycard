@@ -2,12 +2,16 @@
 
 import json
 import os
+from collections import defaultdict
 from datetime import datetime, timezone
 from decimal import Decimal
 from http.client import HTTPException
 
 from runpod.account_budget import BudgetReadError, amount, read_account
 from runpod.provider import Runpod, request
+
+# Same scale as the REST records-vs-total check. Only classifies a discrepancy.
+_ROUNDOFF = Decimal("1e-9")
 
 
 def _legacy(api, now):
@@ -16,7 +20,7 @@ def _legacy(api, now):
         "query": (
             "query BudgetComparison($start: DateTime!, $end: DateTime!) { "
             "myself { clientBalance currentSpendPerHr "
-            "dailyCharges(startDate: $start, endDate: $end) { amount } } }"
+            "dailyCharges(startDate: $start, endDate: $end) { amount updatedAt } } }"
         ),
         "variables": {
             "start": now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat(),
@@ -31,12 +35,68 @@ def _legacy(api, now):
     if not isinstance(charges, list):
         raise TypeError
     charged = sum((abs(amount(row["amount"], signed=True)) for row in charges), Decimal(0))
-    return amount(user["clientBalance"]), amount(user["currentSpendPerHr"]), charged
+    return amount(user["clientBalance"]), amount(user["currentSpendPerHr"]), charged, charges
+
+
+def _utc_date(value):
+    if not isinstance(value, str):
+        raise TypeError
+    stamp = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
+    if stamp.utcoffset() is None:
+        raise ValueError
+    return stamp.astimezone(timezone.utc).date()
+
+
+def _diagnose(history, charged, legacy, rows, today):
+    """Return flags only. Neither billing data nor these flags enter a launch decision."""
+    daily = {
+        _utc_date(row["startTime"]): abs(amount(row["totalAmount"], signed=True))
+        for row in history["records"]
+    }
+    aggregate = abs(amount(history["metadata"]["totals"]["totalAmount"], signed=True))
+    flags = {
+        "rest_covers_legacy": charged >= legacy,
+        "monthly_within_roundoff": abs(charged - legacy) <= _ROUNDOFF,
+        "daily_sum_matches_legacy": sum(daily.values(), Decimal(0)) == legacy,
+        "aggregate_matches_legacy": aggregate == legacy,
+    }
+    # updatedAt is a diagnostic hint, not a contractual billing boundary.
+    # Never discard an undated charge or assign it to the current day.
+    previous = defaultdict(Decimal)
+    try:
+        for row in rows:
+            day = _utc_date(row.get("updatedAt"))
+            if not today.replace(day=1) <= day <= today:
+                raise ValueError
+            previous[day] += abs(amount(row["amount"], signed=True))
+    except (TypeError, ValueError, OverflowError):
+        return {**flags, "legacy_dates_usable": False}
+    days = (daily.keys() | previous.keys()) - {today}
+    closed = sum((abs(daily.get(d, 0) - previous.get(d, 0)) for d in days), Decimal(0))
+    current = abs(daily.get(today, 0) - previous.get(today, 0))
+    return {
+        **flags,
+        "legacy_dates_usable": True,
+        "closed_days_match": closed == 0,
+        "today_matches": current == 0,
+        "daily_differences_within_roundoff": closed + current <= _ROUNDOFF,
+    }
 
 
 def probe(api, *, compare_legacy=False):
     now = datetime.now(timezone.utc)
-    current = read_account(api.call, now)
+    history = None
+
+    def get(path):
+        # Reuse the exact response validated by the reader. A second request
+        # might sample a different bill and introduce its own discrepancy.
+        nonlocal history
+        response = api.call(path)
+        if path.startswith("/billing?"):
+            history = response
+        return response
+
+    current = read_account(get if compare_legacy else api.call, now)
     report = {"rest_v2_readable": True}
     if compare_legacy:
         try:
@@ -56,6 +116,8 @@ def probe(api, *, compare_legacy=False):
             hourly_spend_matches=current[1] == old[1],
             monthly_charges_match=current[2] == old[2],
         )
+        if not report["monthly_charges_match"]:
+            report.update(_diagnose(history, current[2], old[2], old[3], now.date()))
     return report
 
 

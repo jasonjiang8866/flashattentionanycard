@@ -37,6 +37,73 @@ def responses(balance=9.25, current=0, first=0, second=0):
 
 
 class AccountBudgetTests(unittest.TestCase):
+    def mismatch(self, fixture, rows):
+        api = Mock(key="probe-secret")
+        api.call.side_effect = fixture
+        user = {"clientBalance": 9.25, "currentSpendPerHr": 0, "dailyCharges": rows}
+        with (
+            patch.object(budget_probe, "datetime", wraps=datetime) as clock,
+            patch.object(budget_probe, "Runpod", return_value=api),
+            patch.object(budget_probe, "request", return_value={"data": {"myself": user}}) as gql,
+            patch.dict(os.environ, {"COMPARE_LEGACY": "true"}),
+            redirect_stdout(io.StringIO()) as output,
+        ):
+            clock.now.return_value = NOW
+            self.assertEqual(budget_probe.main(), 1)
+        self.assertEqual(api.call.call_count, 3)
+        gql.assert_called_once()
+        self.assertIn("amount updatedAt", gql.call_args.kwargs["body"]["query"])
+        report = json.loads(output.getvalue())
+        self.assertTrue(all(type(v) is bool for v in report.values()))
+        self.assertFalse(report["monthly_charges_match"])
+        for value in ("probe-secret", "9.25", "2026-", "private-date", "1.125"):
+            self.assertNotIn(value, output.getvalue())
+        return report
+
+    def test_higher_rest_aggregate_is_diagnostic_only(self):
+        fixture = responses(first=0.1, second=0.2)
+        rows = [{"amount": -0.1, "updatedAt": START}, {"amount": -0.2, "updatedAt": MIDDLE}]
+        report = self.mismatch(fixture, rows)
+        self.assertTrue(report["rest_covers_legacy"])
+        self.assertTrue(report["monthly_within_roundoff"])
+        self.assertTrue(report["daily_sum_matches_legacy"])
+        self.assertFalse(report["aggregate_matches_legacy"])
+        self.assertTrue(report["closed_days_match"] and report["today_matches"])
+
+    def test_missing_spend_today_is_distinct_from_closed_days(self):
+        rows = [
+            {"amount": -1, "updatedAt": START},
+            {"amount": 0.125, "updatedAt": "2026-12-02T06:59:59+08:00"},
+            {"amount": -2, "updatedAt": MIDDLE},
+        ]
+        report = self.mismatch(responses(first=1.125, second=1), rows)
+        self.assertFalse(report["rest_covers_legacy"])
+        self.assertFalse(report["monthly_within_roundoff"])
+        self.assertTrue(report["closed_days_match"])
+        self.assertFalse(report["today_matches"])
+        report = self.mismatch(responses(first=1, second=2), rows)
+        self.assertFalse(report["closed_days_match"])
+        self.assertTrue(report["today_matches"])
+
+    def test_roundoff_cannot_hide_understatement_or_offsetting_day_errors(self):
+        rows = [{"amount": -1, "updatedAt": START}, {"amount": -2, "updatedAt": MIDDLE}]
+        report = self.mismatch(responses(first=0.9999999999, second=2), rows)
+        self.assertTrue(report["monthly_within_roundoff"])
+        self.assertTrue(report["daily_differences_within_roundoff"])
+        self.assertFalse(report["rest_covers_legacy"])
+        report = self.mismatch(responses(first=0.5, second=2.4999999999), rows)
+        self.assertTrue(report["monthly_within_roundoff"])
+        self.assertFalse(report["daily_differences_within_roundoff"])
+
+    def test_unusable_legacy_dates_cannot_hide_charges_or_leak_provider_data(self):
+        for stamp in (None, "private-date", "2026-12-02T00:00:00", END, "2026-11-30T08:00:00Z"):
+            with self.subTest(stamp=stamp):
+                rows = [{"amount": -1.125, "updatedAt": stamp}]
+                report = self.mismatch(responses(first=1), rows)
+                self.assertFalse(report["legacy_dates_usable"])
+                self.assertFalse(report["rest_covers_legacy"])
+                self.assertNotIn("closed_days_match", report)
+
     def check(self, replies, **kwargs):
         api = Mock()
         api.call.side_effect = replies
