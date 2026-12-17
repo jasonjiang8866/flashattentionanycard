@@ -87,8 +87,9 @@ MINIMIND = PaidPolicy(
     closed=True,
 )
 
-# Separate one-off grant, 2026-12-15 SGT. One RTX 4090 only. Reserve
-# ten minutes for deletion and another ten for independent observation.
+# Run 49439121855 consumed the separate 2026-12-15 RTX 4090 grant.
+# Independent run 49440381930 accepted 20 traces and verified absence.
+# Keep the original quote for replay (528.830 s, estimated $0.131613).
 MINIMIND_TRACE = PaidPolicy(
     suite="minimind",
     authorization="faac-mmtrace-20261215-4090",
@@ -102,6 +103,8 @@ MINIMIND_TRACE = PaidPolicy(
     cleanup_seconds=10 * 60,
     transfer_seconds=180,
     min_work_seconds=10 * 60,
+    reconciled_markers=(("49439121855", 16832577644),),
+    closed=True,
 )
 
 # Approved 2026-12-13 SGT for one RTX 5090 initialization run only.

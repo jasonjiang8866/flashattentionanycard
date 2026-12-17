@@ -2,7 +2,37 @@
 
 Does replacing two RMSNorms per decoder block improve eager prefill? The native arm loads the unmodified upstream model. Its copy shares the same parameter values and keeps the tied LM head, Q/K norms, final norm and attention implementation. Only `input_layernorm` and `post_attention_layernorm` in each of the eight blocks use the adapter. The adapter flattens contiguous B×S rows, passes the original weight and module epsilon, and restores the input shape. Each successful launch increments its module's counter.
 
-For the follow-up experiment, see [CUDA Graph and profiler diagnostics](#cuda-graph-and-profiler-diagnostics). The December 13 measurements below used eager execution only.
+**The model benefit varied across two RTX 4090 runs.** Eager RMSNorm ran about 1.8× faster in both. Eager prefill throughput rose less than 0.5% on December 13 and about 6.6% on December 15. On December 15 we also measured CUDA Graph replay, where changing only the norms raised prefill throughput by 16–23%.
+
+## RTX 4090 results · 2026-12-15
+
+One Secure Cloud RTX 4090 in EUR-IS-2, driver 595.112.07, Python 3.12.16, PyTorch 2.9.0+cu128, Triton 3.5.0 and Transformers 4.57.6. Both backends used the same upstream SFT weights, FP16, batch 1, seed 42 and full logits. Each row compares native → Triton **within one execution mode** on that GPU. We used 10 warmups per arm and 30 alternating pairs. Profiling started after timing finished.
+
+| S | Mode | RMSNorm p50 (µs) | Norm speedup | Prefill p50 (ms) | Latency change | Tokens/s | Throughput change |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 128 | Upstream eager | 73.30 → 40.39 | 1.815× | 6.7090 → 6.2945 | −6.18% | 19,079 → 20,335 | +6.59% |
+| 128 | Static eager | — | — | 6.5693 → 6.1612 | −6.21% | 19,485 → 20,775 | +6.62% |
+| 128 | Graph replay | 11.725 → 1.387 | 8.453× | 1.0322 → 0.8426 | −18.37% | 124,013 → 151,918 | +22.50% |
+| 512 | Upstream eager | 77.18 → 43.02 | 1.794× | 6.7447 → 6.3265 | −6.20% | 75,911 → 80,929 | +6.61% |
+| 512 | Static eager | — | — | 6.2689 → 5.8863 | −6.10% | 81,673 → 86,981 | +6.50% |
+| 512 | Graph replay | 14.501 → 1.734 | 8.365× | 1.4824 → 1.2765 | −13.89% | 345,386 → 401,101 | +16.13% |
+
+Triton won 15/15 native-first and 15/15 Triton-first pairs in every row. The static control changes only the full forward, so it has no separate isolated norm measurement. Graph timings cover replay on fixed inputs. They exclude graph setup and reuse a captured output buffer. See [how the three modes differ](#cuda-graph-and-profiler-diagnostics).
+
+**What the traces show.** One isolated norm used eight GPU kernels upstream and one with Triton. Every Triton prefill trace contained all 16 replacements, removing 112 kernel executions per forward. At S=128 the graph kernel count fell from 466 to 354, and at S=512 from 474 to 362. Each graph used one host launch per replay in both arms. In a separate unprofiled pass the median CUDA stream span fell from 1,027 to 839 µs and from 1,481 to 1,275 µs respectively. The graph's percentage gain was larger on a much shorter baseline. Its absolute p50 saving was about 190–206 µs, compared with 415–418 µs in eager.
+
+**Limits.** The two dates used different physical cards. The native eager baseline itself went from about 3.0 ms to 6.7 ms. The second run also prepared graphs before eager timing. These runs cannot isolate host load, clocks or preparation effects. The small change between the two eager controls on December 15 suggests that removing the upstream scalar read alone does not explain the larger graph speedup. Neither run measured decode.
+
+**Validation.** All 25 GPU tests passed. For S=127, 128 and 512, all 48 local checks and all three full-logits checks passed. Maximum absolute errors were 0.001953125 and 0.04296875 respectively. Each static and replay output matched its own backend's eager result exactly. Both verifiers parsed all 20 traces. Both cleanup receipts recorded eight consecutive observations of absence. From create intent through independent confirmation, 528.83 seconds at US$0.89/hour plus temporary disk gave a conservative estimate of US$0.1316. Actual charges may differ.
+
+[Execution](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/49439121855) · [Independent acceptance](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/49440381930) · [Raw timing samples, trace summaries, digests and receipts](../runpod/evidence/minimind-20261215-record.json) · [Measured revision](https://github.com/jasonjiang8866/flashattentionanycard/commit/4a3378fb7dd8335df0c5cfd82614323ea1f35a8b)
+
+Recompute the medians and check the archived samples and receipts offline. The raw Chrome files are in `minimind.tar.gz` inside [the original Actions artifact](https://github.com/jasonjiang8866/flashattentionanycard/actions/runs/49439121855/artifacts/16832962347), scheduled to expire on January 14, 2027.
+
+```bash
+python -m examples.minimind_summary runpod/evidence/minimind-20261215-record.json
+python -m unittest runpod.tests.test_paid_minimind.MiniMindRecord
+```
 
 ## RTX 4090 results · 2026-12-13
 
@@ -85,7 +115,7 @@ The isolated norm saved about 14 µs per call in the original run. The entire fo
 
 The [pinned upstream model](https://github.com/jingyaogong/minimind/blob/96de8920ad12d888fb5c1c8ab4a42065f4c2ed98/model/model_minimind.py) checks `freqs_cos[0, 0]` in Python on every forward. A CUDA scalar read blocks ordinary graph capture. The static paths check initialized RoPE buffers before capture and omit that branch, the unused auxiliary loss and the output container. Compare replay to **static eager** to control for these changes. The difference between the two eager modes includes all three changes.
 
-**Validation so far.** On CPU with the pinned SFT checkpoint, B=1 and S=127, 128 and 512, both static paths matched the original FP32 logits exactly. CPU traces showed one `aten::_local_scalar_dense` per native upstream forward and zero in the static path. CUDA replay and its performance remain unmeasured. The CPU regression also checks the scalar read at B=2 and S=127.
+On CPU with the pinned SFT checkpoint, B=1 and S=127, 128 and 512, both static paths matched the original FP32 logits exactly. Both CPU and CUDA traces showed one `aten::_local_scalar_dense` per upstream eager forward and zero in the static path. The CPU regression also checks the scalar read at B=2 and S=127.
 
 ### Run on an available GPU
 
@@ -124,6 +154,6 @@ The [manual workflow](../.github/workflows/runpod-gpu-minimind.yml) ran the orig
 
 The controller preserved the original US$10 / 1,000-minute limits and US$1.39 / 3,027-second prior reserve for audit. The default `confirm_paid_minimind=false` is a read-only preflight. Use `python -m runpod.paid_smoke plan --suite minimind` to inspect the closed policy offline.
 
-The December 15 graph and profiler study has a separate single-use limit of US$1 and 40 minutes including cleanup. Inspect it offline with `FAAC_MINIMIND_TRACE=1 python -m runpod.paid_smoke plan --suite minimind`. The original and independent jobs each recompute the paired results and verify all 20 raw traces in `minimind.tar.gz`. A successful cleanup alone does not establish a valid measurement.
+**The December 15 grant is also closed.** It allowed one graph and profiler study with US$1 and 40 minutes including cleanup. Inspect it offline with `FAAC_MINIMIND_TRACE=1 python -m runpod.paid_smoke plan --suite minimind`. The original and independent jobs each recompute the paired results and verify all 20 raw traces in `minimind.tar.gz`. A successful cleanup alone does not establish a valid measurement.
 
 The Actions runner hashes the model, checkpoint, example and offline wheels before allocation. The authenticated worker verifies each chunk and the assembled bundle, runs the pinned image's 25 CUDA tests, then executes the example. The original artifact contains `result.json` with raw samples under `report.timings`. The [independent recovery workflow](../.github/workflows/runpod-minimind-cleanup.yml) checks the originating Pod's absence, then recomputes timings, call counts, and estimated cost. Require `minimind-acceptance.json` with status `accepted` for a complete result. A speedup below one is valid.

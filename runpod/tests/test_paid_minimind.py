@@ -17,7 +17,7 @@ from runpod import minimind_trace_check as checks
 from runpod import minimind_worker, provider
 from runpod import paid_minimind as mini
 from runpod import paid_smoke as controller
-from runpod.paid_policy import MINIMIND
+from runpod.paid_policy import MINIMIND, MINIMIND_TRACE
 
 
 def synthetic_trace(label, graph, kernels, folder):
@@ -132,9 +132,16 @@ def fake_result(evidence):
 
 class MiniMindRecord(unittest.TestCase):
     def test_accepted_4090_samples_and_receipts(self):
-        path = controller.ROOT / "runpod/evidence/minimind-20261213-record.json"
+        self.check_record("20261213", MINIMIND)
+
+    def check_record(self, date, policy):
+        path = controller.ROOT / f"runpod/evidence/minimind-{date}-record.json"
         record = json.loads(path.read_text())
         run_id = record["original_run_id"]
+        marker = record["artifacts"]["marker"]
+        self.assertTrue(record["authorization_closed"] and policy.closed)
+        self.assertEqual(marker["name"], policy.marker)
+        self.assertIn((run_id, marker["id"]), policy.reconciled_markers)
         receipt = record["independent_acceptance"]
         summary = mini.verify_result(record["inputs"], record["result"], run_id)
         self.assertEqual(receipt["status"], "accepted")
@@ -157,6 +164,39 @@ class MiniMindRecord(unittest.TestCase):
         rate = cost["gpu_hourly_usd"] + cost["disk_hourly_usd"]
         self.assertEqual(receipt["elapsed_seconds"], elapsed)
         self.assertAlmostEqual(receipt["incremental_estimate_usd"], elapsed * rate / 3600)
+        return record
+
+    def test_accepted_4090_graph_samples_and_trace_summaries(self):
+        record = self.check_record("20261215", MINIMIND_TRACE)
+        result = record["result"]
+        report = result["report"]
+        receipt = record["independent_acceptance"]["diagnostics"]
+        self.assertEqual(result["archive"], receipt["archive"])
+        diag = report["diagnostics"]
+        checks.verify_checks(diag, report["eps"])
+        files = set()
+        for length, workloads in diag["measurements"].items():
+            for workload, modes in checks.MODES.items():
+                prefill = workload == "prefill"
+                for mode in modes:
+                    row = workloads[workload][mode]
+                    wall = report["timings"][length][workload] if mode == "eager" else row["wall"]
+                    ratio = mini.check_timings(wall, int(length) if prefill else None)
+                    self.assertEqual(ratio, receipt["speedups"][length][f"{workload}_{mode}"])
+                    self.assertEqual(order_summary(wall), row["wall_order"])
+                    for clock in ("host_submit", "stream_span"):
+                        mini.check_timings(row[clock])
+                    for arm in ("native", "triton"):
+                        trace = row["traces"][arm]
+                        self.assertEqual(trace["file"], f"s{length}-{workload}-{mode}-{arm}.json")
+                        files.add(trace["file"])
+                        count = (16 if prefill else 32) if arm == "triton" else 0
+                        self.assertEqual(trace["device"]["triton_rmsnorm_kernels"], count)
+                        self.assertEqual(
+                            trace["host"]["scalar_reads"], int(prefill and mode == "eager")
+                        )
+        self.assertEqual(len(files), 20)
+        self.assertEqual(receipt["traces"], len(files))
 
 
 class MiniMindValidation(unittest.TestCase):
@@ -226,9 +266,12 @@ class MiniMindValidation(unittest.TestCase):
         self.assertEqual(cost["planned_total_seconds"], 1800)
         self.assertTrue(MINIMIND.closed)
         self.assertNotEqual(controller.policy("minimind").marker, MINIMIND.marker)
-        with patch.dict(os.environ, {"GITHUB_WORKFLOW_REF": "foreign"}):
-            with self.assertRaisesRegex(RuntimeError, "reviewed workflow|closed"):
-                controller.authorization_guard(suite="minimind")
+        with (
+            patch.dict(os.environ, {"GITHUB_WORKFLOW_REF": "foreign"}),
+            patch.object(controller, "MINIMIND_TRACE", replace(MINIMIND_TRACE, closed=False)),
+            self.assertRaisesRegex(RuntimeError, "reviewed workflow"),
+        ):
+            controller.authorization_guard(suite="minimind")
         digest = hashlib.sha256(b"synthetic").hexdigest()
         with patch.object(mini, "MODEL_SHA", digest), patch.object(mini, "WEIGHTS_SHA", digest):
             mini.stage()
@@ -342,8 +385,12 @@ class MiniMindValidation(unittest.TestCase):
         self.assertEqual(MINIMIND.reconciled_markers, (("49107275541", 16673666386),))
         api = Mock()
         with patch.object(controller, "request") as request:
-            with self.assertRaisesRegex(RuntimeError, "authorization is closed"):
-                controller.launch(api, suite="minimind")
+            for flag in ("0", "1"):
+                with (
+                    patch.dict(os.environ, {"FAAC_MINIMIND_TRACE": flag}),
+                    self.assertRaisesRegex(RuntimeError, "authorization is closed"),
+                ):
+                    controller.launch(api, suite="minimind")
         request.assert_not_called()
         self.assertEqual(api.mock_calls, [])
 

@@ -1,0 +1,4416 @@
+{
+  "allocation": {
+    "data_center": "EUR-IS-2",
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "observed_hourly_usd": 0.89
+  },
+  "artifacts": {
+    "independent": {
+      "digest": "sha256:5bd222694521d45b8c1bfd4eeed77e4161420a5f7b2d99bfdffa30f681df7ca7",
+      "expires_at": "2027-01-14T01:42:34Z",
+      "id": 16832504468,
+      "name": "runpod-minimind-cleanup-49439121855-1-49440381930-1"
+    },
+    "marker": {
+      "digest": "sha256:533b18f6e13dda58342f4cda4981e05d831655a14d7b5d84c2d15e938673a744",
+      "expires_at": "2027-03-15T01:32:25Z",
+      "id": 16832577644,
+      "name": "runpod-authorization-faac-mmtrace-20261215-4090"
+    },
+    "original": {
+      "digest": "sha256:b69a17caf8bac1b9b5d50c8753b207bfa21de4ee792e89ec465b5b7d64650bb7",
+      "expires_at": "2027-01-14T01:41:07Z",
+      "id": 16832962347,
+      "name": "runpod-gpu-minimind-49439121855-1"
+    }
+  },
+  "authorization": "faac-mmtrace-20261215-4090",
+  "authorization_closed": true,
+  "cost": {
+    "approved_seconds": 2400,
+    "approved_usd": 1,
+    "cleanup_seconds": 600,
+    "disk_hourly_usd": 0.005952380952380952,
+    "gpu_hourly_usd": 0.89,
+    "note": "Estimate, not a provider-enforced spending cap; deletion failure can overrun.",
+    "planned_total_seconds": 1800,
+    "planned_total_usd": 0.4479761904761905,
+    "pricing_source": "https://docs.runpod.io/pods/pricing",
+    "prior_seconds": 0,
+    "prior_spend_reserve_usd": 0,
+    "storage_gb": 40,
+    "transfer_seconds": 180,
+    "transfer_usd": 0,
+    "unallocated_reserve_usd": 0.5520238095238095,
+    "work_seconds": 1200
+  },
+  "independent_acceptance": {
+    "controller_sha": "4a3378fb7dd8335df0c5cfd82614323ea1f35a8b",
+    "diagnostics": {
+      "archive": {
+        "sha256": "d7c4e22d2451a26ddb6159dd83f0b2f370b7666df242057545d69739be8fb788",
+        "size": 1738103
+      },
+      "speedups": {
+        "128": {
+          "prefill_eager": 1.0658581595753234,
+          "prefill_graph": 1.2250226245686495,
+          "prefill_static_eager": 1.0662373337079365,
+          "rmsnorm_eager": 1.8149473916348924,
+          "rmsnorm_graph": 8.453030832141128
+        },
+        "512": {
+          "prefill_eager": 1.0661050004714272,
+          "prefill_graph": 1.1613110194968614,
+          "prefill_static_eager": 1.0649924375642483,
+          "rmsnorm_eager": 1.7939403271594334,
+          "rmsnorm_graph": 8.364520431890694
+        }
+      },
+      "traces": 20
+    },
+    "elapsed_seconds": 528.8304920196533,
+    "incremental_estimate_usd": 0.13161303845700764,
+    "independent_cleanup": {
+      "checked_epoch": 1797298952.79544,
+      "consecutive_absent_checks": 8,
+      "cost": "unverified_no_local_intent",
+      "creation_confirmed": false,
+      "name": "faac-mmtrace-20261215-4090-49439121855",
+      "observer_run_attempt": "1",
+      "observer_run_id": "49440381930",
+      "origin_run_attempt": "1",
+      "origin_run_id": "49439121855",
+      "status": "verified_absent"
+    },
+    "original_cleanup": {
+      "checked_epoch": 1797298867.3845897,
+      "consecutive_absent_checks": 8,
+      "cost_basis": "conservative_intent_to_absence_estimate_not_invoice",
+      "creation_confirmed": true,
+      "elapsed_billing_bound_s": 443.4198179244995,
+      "estimated_total_usd": 0.11035640045303517,
+      "name": "faac-mmtrace-20261215-4090-49439121855",
+      "observer_run_attempt": "1",
+      "observer_run_id": "49439121855",
+      "origin_run_attempt": "1",
+      "origin_run_id": "49439121855",
+      "persistent_volumes_created": false,
+      "status": "verified_absent",
+      "within_budget": true,
+      "within_time": true
+    },
+    "report_sha256": "c89cb4ff955fe8cc853378f546a5ac40157991e936aeeb0a506bc5287fb345e9",
+    "run_id": "49439121855",
+    "speedups": {
+      "128": {
+        "prefill_speedup": 1.0658581595753234,
+        "rmsnorm_speedup": 1.8149473916348924
+      },
+      "512": {
+        "prefill_speedup": 1.0661050004714272,
+        "rmsnorm_speedup": 1.7939403271594334
+      }
+    },
+    "status": "accepted"
+  },
+  "independent_receipt_sha256": "2cf9e9fc0476ddfe4dfaa865a0d4f373e7bf04d08e637e34062167df2f10fb82",
+  "independent_run_id": "49440381930",
+  "inputs": {
+    "config_sha256": "d920781f3c0e67d10b17ca1ae3b9b004161450a3ec89bd6e4c9b172072593d3a",
+    "controller_sha": "4a3378fb7dd8335df0c5cfd82614323ea1f35a8b",
+    "image": "ghcr.io/jasonjiang8866/flashattentionanycard-runpod@sha256:972e5e3fbfbc80fde96cbfadfd117e5501fa81d6ce4899295dc8122af632f37d",
+    "image_source_sha": "f979f1af25b5e9e4a3254ec2e195cf681c61e84d",
+    "parts": {
+      "part0": [
+        50331648,
+        "a8ce97820e15c6c9ae10e5e836e55fdba2baffcade5053cd6675bedffe03565a"
+      ],
+      "part1": [
+        50331648,
+        "094912171b61450f5c090988cc8f5d766ba770577b30626bf4f285deb8219808"
+      ],
+      "part2": [
+        50331648,
+        "e666607edea4d9503fabf960d2346ac4c21a6e87e8b5536902567242827e4c98"
+      ],
+      "part3": [
+        27114989,
+        "a1344fcdee153efcdb039947d49aed3529345e9caff92473e18d498a3612a627"
+      ]
+    },
+    "plan": {
+      "batch": 1,
+      "check_lengths": [
+        127,
+        128,
+        512
+      ],
+      "gpu": "NVIDIA GeForce RTX 4090",
+      "lengths": [
+        128,
+        512
+      ],
+      "model_sha256": "333fd29bf3b25009542fad58a304b00a214fbadc0a379b669e1130e68d1cae53",
+      "op_inner": 32,
+      "repeats": 30,
+      "seed": 42,
+      "suite": "minimind",
+      "traces": 20,
+      "warmup": 10,
+      "weights_sha256": "5b8c49f6c9d965092e651cafeeaeb8705558632b3fd4ac8ab319cbc5a3cbc4a0"
+    },
+    "runner_sha256": "b421a0bf1e1aefb5527458130146a96165fa51c265d966e9497954f3d585fdb7",
+    "trace_sources": {
+      "__init__.py": "dfd44d0741041565940fbf0c4d4081e67d14830613a1bc7c8d7cf3586cf62771",
+      "minimind_diagnostics.py": "520a12d0e689044ab914be3bf3ef23bf5dfdfb8bbbdd38ff4742836c4c45189f",
+      "minimind_prefill.py": "b421a0bf1e1aefb5527458130146a96165fa51c265d966e9497954f3d585fdb7",
+      "minimind_summary.py": "7709d797b61df8150f7efef6428ceba5b628dcc8adf0d89aa6362d5264dec96a",
+      "minimind_trace.py": "d551d2ace1958e73e0fe95ca2a10c7e22845466f90e459a7250a31f39cec9b33"
+    },
+    "wheels": {
+      "certifi-2026.11.20-py3-none-any.whl": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f",
+      "charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl": "e5e4785d8a0adeadfbdf75f4efc357911842674651cbafd7e97f69b11ec3cbc6",
+      "filelock-4.6.1-py3-none-any.whl": "0f1ee9110f1af1516e3261b747b6b0e37329f441130399837c305e1d1344a091",
+      "fsspec-2026.9.0-py3-none-any.whl": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f",
+      "hf_xet-1.8.2-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": "37ca99065226ae1795d51108603d3b7822e2f95b6e643aa10a10ab59d0704802",
+      "huggingface_hub-0.36.2-py3-none-any.whl": "48f0c8eac16145dfce371e9d2d7772854a4f591bcb56c9cf548accf531d54270",
+      "idna-3.22-py3-none-any.whl": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4",
+      "numpy-2.2.6-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": "fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249",
+      "packaging-26.4-py3-none-any.whl": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+      "pyyaml-6.0.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": "16aa9de7f6e3f71936a4bd131b00fe968a35c5964ae7a2af6395c69686860426",
+      "regex-2026.12.10-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": "dd1e49a1e6739678cf4769f1976e6795171313747e0210308da7a722b570b04b",
+      "requests-2.34.2-py3-none-any.whl": "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0",
+      "safetensors-0.8.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": "fd6f3f93c9a0a7cc2788ee63fb763353d4bd2e89b0751bc78fcf7dda00bea774",
+      "tokenizers-0.22.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": "369cc9fc8cc10cb24143873a0d95438bb8ee257bb80c71989e3ee290e8d72c67",
+      "tqdm-4.70.1-py3-none-any.whl": "c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73",
+      "transformers-4.57.6-py3-none-any.whl": "4c9e9de11333ddfe5114bc872c9f370509198acf0b87a832a0ab9458e2bd0550",
+      "typing_extensions-4.16.0-py3-none-any.whl": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+      "urllib3-2.8.0-py3-none-any.whl": "0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3"
+    },
+    "worker_sha256": {
+      "minimind_worker.py": "bb78f1c17a12fdc26f8a49fb07b963cf9b725c63f90a0d32a856724b0684df2f",
+      "paid_worker.py": "cf6ba5fbbd1fbbdb28f72eb14fcb8fce6894bb051d8c3c3bc6db7ff10adffb63",
+      "transfer_worker.py": "78a357aab3c9cc1643b80e8e6252e1b18dcc7633f1d6837f4176c13dd0360075"
+    }
+  },
+  "original_run_id": "49439121855",
+  "result": {
+    "archive": {
+      "sha256": "d7c4e22d2451a26ddb6159dd83f0b2f370b7666df242057545d69739be8fb788",
+      "size": 1738103
+    },
+    "config_sha256": "d920781f3c0e67d10b17ca1ae3b9b004161450a3ec89bd6e4c9b172072593d3a",
+    "controller_sha": "4a3378fb7dd8335df0c5cfd82614323ea1f35a8b",
+    "gpu_tests": 25,
+    "phase": "complete",
+    "report": {
+      "backend": "triton",
+      "batch": 1,
+      "correctness": {
+        "127": {
+          "calls_by_layer": {
+            "model.layers.0.input_layernorm": 1,
+            "model.layers.0.post_attention_layernorm": 1,
+            "model.layers.1.input_layernorm": 1,
+            "model.layers.1.post_attention_layernorm": 1,
+            "model.layers.2.input_layernorm": 1,
+            "model.layers.2.post_attention_layernorm": 1,
+            "model.layers.3.input_layernorm": 1,
+            "model.layers.3.post_attention_layernorm": 1,
+            "model.layers.4.input_layernorm": 1,
+            "model.layers.4.post_attention_layernorm": 1,
+            "model.layers.5.input_layernorm": 1,
+            "model.layers.5.post_attention_layernorm": 1,
+            "model.layers.6.input_layernorm": 1,
+            "model.layers.6.post_attention_layernorm": 1,
+            "model.layers.7.input_layernorm": 1,
+            "model.layers.7.post_attention_layernorm": 1
+          },
+          "layers": {
+            "model.layers.0.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0,
+              "mean_abs": 0.0,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.0.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 5.319049645180485e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.1.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 1.0012328743869148e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.1.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 1.0012328743869148e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.2.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.001953125,
+              "mean_abs": 6.508013683514946e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.2.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 4.004931497547659e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.3.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 5.006164371934574e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.3.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 9.386558197377326e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.4.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 7.50924655790186e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.4.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0001220703125,
+              "mean_abs": 1.2515410929836435e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.5.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 1.752157530177101e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.5.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.001953125,
+              "mean_abs": 5.131318658868622e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.6.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 6.257705464918217e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.6.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 1.2202525212501314e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.7.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 6.257705464918217e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.7.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 3.254006841757473e-08,
+              "passed": true,
+              "rtol": 0.002
+            }
+          },
+          "logits": {
+            "atol": 0.05,
+            "max_abs": 0.04296875,
+            "mean_abs": 0.004089363384991884,
+            "passed": true,
+            "rtol": 0.01
+          },
+          "logits_shape": [
+            1,
+            127,
+            6400
+          ],
+          "passed": true
+        },
+        "128": {
+          "calls_by_layer": {
+            "model.layers.0.input_layernorm": 1,
+            "model.layers.0.post_attention_layernorm": 1,
+            "model.layers.1.input_layernorm": 1,
+            "model.layers.1.post_attention_layernorm": 1,
+            "model.layers.2.input_layernorm": 1,
+            "model.layers.2.post_attention_layernorm": 1,
+            "model.layers.3.input_layernorm": 1,
+            "model.layers.3.post_attention_layernorm": 1,
+            "model.layers.4.input_layernorm": 1,
+            "model.layers.4.post_attention_layernorm": 1,
+            "model.layers.5.input_layernorm": 1,
+            "model.layers.5.post_attention_layernorm": 1,
+            "model.layers.6.input_layernorm": 1,
+            "model.layers.6.post_attention_layernorm": 1,
+            "model.layers.7.input_layernorm": 1,
+            "model.layers.7.post_attention_layernorm": 1
+          },
+          "layers": {
+            "model.layers.0.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0,
+              "mean_abs": 0.0,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.0.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 5.277494885547185e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.1.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 9.934107758624577e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.1.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 9.934107758624577e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.2.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.001953125,
+              "mean_abs": 6.457170087514896e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.2.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 3.973643103449831e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.3.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 4.967053879312289e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.3.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 9.313225746154785e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.4.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 7.450580596923828e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.4.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0001220703125,
+              "mean_abs": 1.2417634698280722e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.5.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 1.7384689243726825e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.5.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.001953125,
+              "mean_abs": 5.091230192988405e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.6.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 6.208817460162663e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.6.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 1.210719347000122e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.7.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 6.208817460162663e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.7.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 3.228585043757448e-08,
+              "passed": true,
+              "rtol": 0.002
+            }
+          },
+          "logits": {
+            "atol": 0.05,
+            "max_abs": 0.04296875,
+            "mean_abs": 0.004082905128598213,
+            "passed": true,
+            "rtol": 0.01
+          },
+          "logits_shape": [
+            1,
+            128,
+            6400
+          ],
+          "passed": true
+        },
+        "512": {
+          "calls_by_layer": {
+            "model.layers.0.input_layernorm": 1,
+            "model.layers.0.post_attention_layernorm": 1,
+            "model.layers.1.input_layernorm": 1,
+            "model.layers.1.post_attention_layernorm": 1,
+            "model.layers.2.input_layernorm": 1,
+            "model.layers.2.post_attention_layernorm": 1,
+            "model.layers.3.input_layernorm": 1,
+            "model.layers.3.post_attention_layernorm": 1,
+            "model.layers.4.input_layernorm": 1,
+            "model.layers.4.post_attention_layernorm": 1,
+            "model.layers.5.input_layernorm": 1,
+            "model.layers.5.post_attention_layernorm": 1,
+            "model.layers.6.input_layernorm": 1,
+            "model.layers.6.post_attention_layernorm": 1,
+            "model.layers.7.input_layernorm": 1,
+            "model.layers.7.post_attention_layernorm": 1
+          },
+          "layers": {
+            "model.layers.0.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 7.450580596923828e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.0.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.001953125,
+              "mean_abs": 1.1874362826347351e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.1.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 1.7697555421136713e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.1.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 2.0333876804556894e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.2.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 2.5417346449785327e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.2.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.001953125,
+              "mean_abs": 2.1730860666480112e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.3.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.00048828125,
+              "mean_abs": 4.346172310931706e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.3.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 1.2960906126124883e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.4.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 1.0943040251731873e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.4.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 7.916241884231567e-09,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.5.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 1.0254249893648648e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.5.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.001953125,
+              "mean_abs": 2.7318796114172983e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.6.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 1.8238401011672067e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.6.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.001953125,
+              "mean_abs": 2.2138314292874384e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.7.input_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.001953125,
+              "mean_abs": 2.3050233721733093e-08,
+              "passed": true,
+              "rtol": 0.002
+            },
+            "model.layers.7.post_attention_layernorm": {
+              "atol": 0.002,
+              "max_abs": 0.0009765625,
+              "mean_abs": 1.3504177331924438e-08,
+              "passed": true,
+              "rtol": 0.002
+            }
+          },
+          "logits": {
+            "atol": 0.05,
+            "max_abs": 0.04296875,
+            "mean_abs": 0.003991416655480862,
+            "passed": true,
+            "rtol": 0.01
+          },
+          "logits_shape": [
+            1,
+            512,
+            6400
+          ],
+          "passed": true
+        }
+      },
+      "cuda": "12.8",
+      "cuda_status": "passed",
+      "device": "cuda",
+      "diagnostics": {
+        "checks": {
+          "127": {
+            "against_same_arm_eager": {
+              "graph_prefill_native": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "graph_prefill_triton": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "graph_rmsnorm_native": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "graph_rmsnorm_triton": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "static_eager_native": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "static_eager_triton": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              }
+            },
+            "passed": true,
+            "triton_calls_at_capture": {
+              "prefill": {
+                "model.layers.0.input_layernorm": 1,
+                "model.layers.0.post_attention_layernorm": 1,
+                "model.layers.1.input_layernorm": 1,
+                "model.layers.1.post_attention_layernorm": 1,
+                "model.layers.2.input_layernorm": 1,
+                "model.layers.2.post_attention_layernorm": 1,
+                "model.layers.3.input_layernorm": 1,
+                "model.layers.3.post_attention_layernorm": 1,
+                "model.layers.4.input_layernorm": 1,
+                "model.layers.4.post_attention_layernorm": 1,
+                "model.layers.5.input_layernorm": 1,
+                "model.layers.5.post_attention_layernorm": 1,
+                "model.layers.6.input_layernorm": 1,
+                "model.layers.6.post_attention_layernorm": 1,
+                "model.layers.7.input_layernorm": 1,
+                "model.layers.7.post_attention_layernorm": 1
+              },
+              "rmsnorm": {
+                "model.layers.0.input_layernorm": 32,
+                "model.layers.0.post_attention_layernorm": 0,
+                "model.layers.1.input_layernorm": 0,
+                "model.layers.1.post_attention_layernorm": 0,
+                "model.layers.2.input_layernorm": 0,
+                "model.layers.2.post_attention_layernorm": 0,
+                "model.layers.3.input_layernorm": 0,
+                "model.layers.3.post_attention_layernorm": 0,
+                "model.layers.4.input_layernorm": 0,
+                "model.layers.4.post_attention_layernorm": 0,
+                "model.layers.5.input_layernorm": 0,
+                "model.layers.5.post_attention_layernorm": 0,
+                "model.layers.6.input_layernorm": 0,
+                "model.layers.6.post_attention_layernorm": 0,
+                "model.layers.7.input_layernorm": 0,
+                "model.layers.7.post_attention_layernorm": 0
+              }
+            }
+          },
+          "128": {
+            "against_same_arm_eager": {
+              "graph_prefill_native": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "graph_prefill_triton": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "graph_rmsnorm_native": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "graph_rmsnorm_triton": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "static_eager_native": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "static_eager_triton": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              }
+            },
+            "passed": true,
+            "triton_calls_at_capture": {
+              "prefill": {
+                "model.layers.0.input_layernorm": 1,
+                "model.layers.0.post_attention_layernorm": 1,
+                "model.layers.1.input_layernorm": 1,
+                "model.layers.1.post_attention_layernorm": 1,
+                "model.layers.2.input_layernorm": 1,
+                "model.layers.2.post_attention_layernorm": 1,
+                "model.layers.3.input_layernorm": 1,
+                "model.layers.3.post_attention_layernorm": 1,
+                "model.layers.4.input_layernorm": 1,
+                "model.layers.4.post_attention_layernorm": 1,
+                "model.layers.5.input_layernorm": 1,
+                "model.layers.5.post_attention_layernorm": 1,
+                "model.layers.6.input_layernorm": 1,
+                "model.layers.6.post_attention_layernorm": 1,
+                "model.layers.7.input_layernorm": 1,
+                "model.layers.7.post_attention_layernorm": 1
+              },
+              "rmsnorm": {
+                "model.layers.0.input_layernorm": 32,
+                "model.layers.0.post_attention_layernorm": 0,
+                "model.layers.1.input_layernorm": 0,
+                "model.layers.1.post_attention_layernorm": 0,
+                "model.layers.2.input_layernorm": 0,
+                "model.layers.2.post_attention_layernorm": 0,
+                "model.layers.3.input_layernorm": 0,
+                "model.layers.3.post_attention_layernorm": 0,
+                "model.layers.4.input_layernorm": 0,
+                "model.layers.4.post_attention_layernorm": 0,
+                "model.layers.5.input_layernorm": 0,
+                "model.layers.5.post_attention_layernorm": 0,
+                "model.layers.6.input_layernorm": 0,
+                "model.layers.6.post_attention_layernorm": 0,
+                "model.layers.7.input_layernorm": 0,
+                "model.layers.7.post_attention_layernorm": 0
+              }
+            }
+          },
+          "512": {
+            "against_same_arm_eager": {
+              "graph_prefill_native": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "graph_prefill_triton": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "graph_rmsnorm_native": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "graph_rmsnorm_triton": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "static_eager_native": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              },
+              "static_eager_triton": {
+                "atol": 0,
+                "max_abs": 0.0,
+                "mean_abs": 0.0,
+                "passed": true,
+                "rtol": 0
+              }
+            },
+            "passed": true,
+            "triton_calls_at_capture": {
+              "prefill": {
+                "model.layers.0.input_layernorm": 1,
+                "model.layers.0.post_attention_layernorm": 1,
+                "model.layers.1.input_layernorm": 1,
+                "model.layers.1.post_attention_layernorm": 1,
+                "model.layers.2.input_layernorm": 1,
+                "model.layers.2.post_attention_layernorm": 1,
+                "model.layers.3.input_layernorm": 1,
+                "model.layers.3.post_attention_layernorm": 1,
+                "model.layers.4.input_layernorm": 1,
+                "model.layers.4.post_attention_layernorm": 1,
+                "model.layers.5.input_layernorm": 1,
+                "model.layers.5.post_attention_layernorm": 1,
+                "model.layers.6.input_layernorm": 1,
+                "model.layers.6.post_attention_layernorm": 1,
+                "model.layers.7.input_layernorm": 1,
+                "model.layers.7.post_attention_layernorm": 1
+              },
+              "rmsnorm": {
+                "model.layers.0.input_layernorm": 32,
+                "model.layers.0.post_attention_layernorm": 0,
+                "model.layers.1.input_layernorm": 0,
+                "model.layers.1.post_attention_layernorm": 0,
+                "model.layers.2.input_layernorm": 0,
+                "model.layers.2.post_attention_layernorm": 0,
+                "model.layers.3.input_layernorm": 0,
+                "model.layers.3.post_attention_layernorm": 0,
+                "model.layers.4.input_layernorm": 0,
+                "model.layers.4.post_attention_layernorm": 0,
+                "model.layers.5.input_layernorm": 0,
+                "model.layers.5.post_attention_layernorm": 0,
+                "model.layers.6.input_layernorm": 0,
+                "model.layers.6.post_attention_layernorm": 0,
+                "model.layers.7.input_layernorm": 0,
+                "model.layers.7.post_attention_layernorm": 0
+              }
+            }
+          }
+        },
+        "measurements": {
+          "128": {
+            "prefill": {
+              "eager": {
+                "additional_python_adapter_calls": {
+                  "model.layers.0.input_layernorm": 40,
+                  "model.layers.0.post_attention_layernorm": 40,
+                  "model.layers.1.input_layernorm": 40,
+                  "model.layers.1.post_attention_layernorm": 40,
+                  "model.layers.2.input_layernorm": 40,
+                  "model.layers.2.post_attention_layernorm": 40,
+                  "model.layers.3.input_layernorm": 40,
+                  "model.layers.3.post_attention_layernorm": 40,
+                  "model.layers.4.input_layernorm": 40,
+                  "model.layers.4.post_attention_layernorm": 40,
+                  "model.layers.5.input_layernorm": 40,
+                  "model.layers.5.post_attention_layernorm": 40,
+                  "model.layers.6.input_layernorm": 40,
+                  "model.layers.6.post_attention_layernorm": 40,
+                  "model.layers.7.input_layernorm": 40,
+                  "model.layers.7.post_attention_layernorm": 40
+                },
+                "host_submit": {
+                  "latency_change_pct": -6.097894745971654,
+                  "native": {
+                    "latency_ms": 6.6297225,
+                    "mad_ms": 0.01306499999999966,
+                    "max_ms": 6.661824,
+                    "min_ms": 6.59764,
+                    "samples_ms": [
+                      6.616558,
+                      6.613171,
+                      6.623972,
+                      6.605436,
+                      6.59764,
+                      6.629112,
+                      6.61284,
+                      6.646996,
+                      6.660622,
+                      6.616137,
+                      6.618521,
+                      6.629612,
+                      6.6284,
+                      6.625875,
+                      6.616808,
+                      6.661824,
+                      6.629833,
+                      6.64362,
+                      6.632147,
+                      6.657145,
+                      6.65422,
+                      6.642688,
+                      6.628841,
+                      6.635333,
+                      6.628931,
+                      6.656294,
+                      6.631246,
+                      6.648419,
+                      6.638009,
+                      6.649992
+                    ]
+                  },
+                  "speedup": 1.0649388501937773,
+                  "triton": {
+                    "latency_ms": 6.225448999999999,
+                    "mad_ms": 0.009924499999999892,
+                    "max_ms": 6.271634,
+                    "min_ms": 6.187622,
+                    "samples_ms": [
+                      6.187622,
+                      6.196659,
+                      6.219944,
+                      6.188213,
+                      6.221778,
+                      6.231396,
+                      6.219924,
+                      6.21293,
+                      6.231166,
+                      6.226466,
+                      6.215455,
+                      6.2649,
+                      6.189805,
+                      6.221827,
+                      6.235304,
+                      6.220574,
+                      6.257747,
+                      6.232729,
+                      6.225033,
+                      6.244912,
+                      6.243589,
+                      6.239281,
+                      6.235784,
+                      6.226316,
+                      6.225865,
+                      6.214102,
+                      6.271634,
+                      6.218992,
+                      6.219332,
+                      6.236225
+                    ]
+                  }
+                },
+                "stream_span": {
+                  "latency_change_pct": -6.0780659897604945,
+                  "native": {
+                    "latency_ms": 6.64684796333313,
+                    "mad_ms": 0.012288093566894531,
+                    "max_ms": 6.67955207824707,
+                    "min_ms": 6.618112087249756,
+                    "samples_ms": [
+                      6.635519981384277,
+                      6.6314239501953125,
+                      6.642687797546387,
+                      6.624063968658447,
+                      6.618112087249756,
+                      6.646783828735352,
+                      6.631328105926514,
+                      6.665215969085693,
+                      6.67852783203125,
+                      6.633471965789795,
+                      6.636544227600098,
+                      6.646880149841309,
+                      6.646783828735352,
+                      6.643712043762207,
+                      6.63753604888916,
+                      6.67955207824707,
+                      6.646815776824951,
+                      6.6611199378967285,
+                      6.6499199867248535,
+                      6.6754560470581055,
+                      6.672255992889404,
+                      6.660096168518066,
+                      6.646783828735352,
+                      6.652927875518799,
+                      6.646783828735352,
+                      6.674431800842285,
+                      6.649856090545654,
+                      6.66707181930542,
+                      6.655839920043945,
+                      6.667520046234131
+                    ]
+                  },
+                  "speedup": 1.0647140207855799,
+                  "triton": {
+                    "latency_ms": 6.24284815788269,
+                    "mad_ms": 0.009344100952148438,
+                    "max_ms": 6.289504051208496,
+                    "min_ms": 6.206463813781738,
+                    "samples_ms": [
+                      6.206463813781738,
+                      6.214784145355225,
+                      6.237184047698975,
+                      6.206687927246094,
+                      6.239232063293457,
+                      6.250495910644531,
+                      6.238207817077637,
+                      6.230976104736328,
+                      6.248447895050049,
+                      6.24451208114624,
+                      6.234111785888672,
+                      6.28326416015625,
+                      6.207647800445557,
+                      6.240032196044922,
+                      6.252799987792969,
+                      6.238239765167236,
+                      6.27507209777832,
+                      6.250432014465332,
+                      6.242368221282959,
+                      6.263743877410889,
+                      6.261760234832764,
+                      6.2566399574279785,
+                      6.253568172454834,
+                      6.251520156860352,
+                      6.243328094482422,
+                      6.23203182220459,
+                      6.289504051208496,
+                      6.237184047698975,
+                      6.237343788146973,
+                      6.253568172454834
+                    ]
+                  }
+                },
+                "submissions_per_sample": 1,
+                "traces": {
+                  "native": {
+                    "device": {
+                      "between_kernels_us": 13026.2451171875,
+                      "kernel_busy_us": 1062.453125,
+                      "kernel_span_us": 14088.6982421875,
+                      "kernel_sum_us": 1062.452,
+                      "kernels": 468,
+                      "triton_rmsnorm_kernels": 0,
+                      "triton_rmsnorm_sum_us": 0
+                    },
+                    "file": "s128-prefill-eager-native.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 8707.615234375,
+                        "launch": 2614.9013671875,
+                        "other_cuda": 43.5810546875,
+                        "python": 5276.6513671875,
+                        "sync": 4.798828125,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cuLaunchKernel": 48,
+                        "cudaLaunchKernel": 420
+                      },
+                      "scalar_reads": 1,
+                      "submission_us": 16647.5478515625
+                    },
+                    "sha256": "32a3b0e2448605b3cac3a06bf2589834edc0ddc89b2780977f31628c6d1eac0f"
+                  },
+                  "triton": {
+                    "device": {
+                      "between_kernels_us": 12429.587890625,
+                      "kernel_busy_us": 843.125,
+                      "kernel_span_us": 13272.712890625,
+                      "kernel_sum_us": 843.114,
+                      "kernels": 356,
+                      "triton_rmsnorm_kernels": 16,
+                      "triton_rmsnorm_sum_us": 22.079
+                    },
+                    "file": "s128-prefill-eager-triton.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 6207.8447265625,
+                        "launch": 2123.82421875,
+                        "other_cuda": 40.3642578125,
+                        "python": 5911.1435546875,
+                        "sync": 5.810546875,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cuLaunchKernel": 48,
+                        "cuLaunchKernelEx": 16,
+                        "cudaLaunchKernel": 292
+                      },
+                      "scalar_reads": 1,
+                      "submission_us": 14288.9873046875
+                    },
+                    "sha256": "708b5fabc46e1795387d40c6da45b4e0428926cfc3eed8032e6c8ca32f621648"
+                  }
+                },
+                "units_per_sample": 1,
+                "wall_order": {
+                  "native_first": {
+                    "median_saved_us": 415.80999999999955,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  },
+                  "triton_first": {
+                    "median_saved_us": 418.5949999999998,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  }
+                }
+              },
+              "graph": {
+                "additional_python_adapter_calls": {
+                  "model.layers.0.input_layernorm": 0,
+                  "model.layers.0.post_attention_layernorm": 0,
+                  "model.layers.1.input_layernorm": 0,
+                  "model.layers.1.post_attention_layernorm": 0,
+                  "model.layers.2.input_layernorm": 0,
+                  "model.layers.2.post_attention_layernorm": 0,
+                  "model.layers.3.input_layernorm": 0,
+                  "model.layers.3.post_attention_layernorm": 0,
+                  "model.layers.4.input_layernorm": 0,
+                  "model.layers.4.post_attention_layernorm": 0,
+                  "model.layers.5.input_layernorm": 0,
+                  "model.layers.5.post_attention_layernorm": 0,
+                  "model.layers.6.input_layernorm": 0,
+                  "model.layers.6.post_attention_layernorm": 0,
+                  "model.layers.7.input_layernorm": 0,
+                  "model.layers.7.post_attention_layernorm": 0
+                },
+                "host_submit": {
+                  "latency_change_pct": -0.9905935236826702,
+                  "native": {
+                    "latency_ms": 0.0060065,
+                    "mad_ms": 7.499999999999998e-05,
+                    "max_ms": 0.007104,
+                    "min_ms": 0.005791,
+                    "samples_ms": [
+                      0.007104,
+                      0.006042,
+                      0.005872,
+                      0.005821,
+                      0.006021,
+                      0.005922,
+                      0.006002,
+                      0.005981,
+                      0.006242,
+                      0.006222,
+                      0.006102,
+                      0.005861,
+                      0.006051,
+                      0.006011,
+                      0.005972,
+                      0.005881,
+                      0.005832,
+                      0.005991,
+                      0.006072,
+                      0.006061,
+                      0.006062,
+                      0.005972,
+                      0.006672,
+                      0.006032,
+                      0.006021,
+                      0.005981,
+                      0.006132,
+                      0.005851,
+                      0.005791,
+                      0.005911
+                    ]
+                  },
+                  "speedup": 1.0100050445602824,
+                  "triton": {
+                    "latency_ms": 0.005947,
+                    "mad_ms": 8.550000000000007e-05,
+                    "max_ms": 0.00997,
+                    "min_ms": 0.005771,
+                    "samples_ms": [
+                      0.006492,
+                      0.006212,
+                      0.005861,
+                      0.005821,
+                      0.005871,
+                      0.005902,
+                      0.005771,
+                      0.005932,
+                      0.00997,
+                      0.005851,
+                      0.006032,
+                      0.006061,
+                      0.005952,
+                      0.006002,
+                      0.005942,
+                      0.005992,
+                      0.005871,
+                      0.005981,
+                      0.005972,
+                      0.006021,
+                      0.005831,
+                      0.005821,
+                      0.005881,
+                      0.006192,
+                      0.006112,
+                      0.005901,
+                      0.006232,
+                      0.005781,
+                      0.005842,
+                      0.005952
+                    ]
+                  }
+                },
+                "replays_including_check_and_warmups": {
+                  "native": 81,
+                  "triton": 81
+                },
+                "stream_span": {
+                  "latency_change_pct": -18.29978432406685,
+                  "native": {
+                    "latency_ms": 1.0270719528198242,
+                    "mad_ms": 0.0020479559898376465,
+                    "max_ms": 1.031167984008789,
+                    "min_ms": 1.0238080024719238,
+                    "samples_ms": [
+                      1.0291199684143066,
+                      1.0291199684143066,
+                      1.0259840488433838,
+                      1.0270719528198242,
+                      1.0240000486373901,
+                      1.0291199684143066,
+                      1.026047945022583,
+                      1.0310399532318115,
+                      1.026047945022583,
+                      1.0291199684143066,
+                      1.0250240564346313,
+                      1.0301439762115479,
+                      1.0238080024719238,
+                      1.0280959606170654,
+                      1.0259840488433838,
+                      1.0280959606170654,
+                      1.0240000486373901,
+                      1.0301439762115479,
+                      1.0250240564346313,
+                      1.0270719528198242,
+                      1.0250240564346313,
+                      1.0291199684143066,
+                      1.0247999429702759,
+                      1.031167984008789,
+                      1.0259519815444946,
+                      1.0279680490493774,
+                      1.0250240564346313,
+                      1.0270719528198242,
+                      1.0249919891357422,
+                      1.031167984008789
+                    ]
+                  },
+                  "speedup": 1.2239869769334955,
+                  "triton": {
+                    "latency_ms": 0.8391200006008148,
+                    "mad_ms": 0.002432018518447876,
+                    "max_ms": 0.8427519798278809,
+                    "min_ms": 0.8366079926490784,
+                    "samples_ms": [
+                      0.8417279720306396,
+                      0.8385599851608276,
+                      0.8417279720306396,
+                      0.8376320004463196,
+                      0.8406720161437988,
+                      0.8366079926490784,
+                      0.8417279720306396,
+                      0.8376320004463196,
+                      0.8417279720306396,
+                      0.8376320004463196,
+                      0.8417279720306396,
+                      0.8366079926490784,
+                      0.8417279720306396,
+                      0.8376320004463196,
+                      0.8414720296859741,
+                      0.8374080061912537,
+                      0.8407040238380432,
+                      0.8376320004463196,
+                      0.8407040238380432,
+                      0.8376320004463196,
+                      0.839680016040802,
+                      0.8366079926490784,
+                      0.8427519798278809,
+                      0.8376320004463196,
+                      0.8417279720306396,
+                      0.8366079926490784,
+                      0.8417279720306396,
+                      0.8366079926490784,
+                      0.8425279855728149,
+                      0.8376320004463196
+                    ]
+                  }
+                },
+                "submissions_per_sample": 1,
+                "traces": {
+                  "native": {
+                    "device": {
+                      "between_kernels_us": 21.37109375,
+                      "kernel_busy_us": 969.609375,
+                      "kernel_span_us": 990.98046875,
+                      "kernel_sum_us": 969.5840000000001,
+                      "kernels": 466,
+                      "triton_rmsnorm_kernels": 0,
+                      "triton_rmsnorm_sum_us": 0
+                    },
+                    "file": "s128-prefill-graph-native.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 0.0,
+                        "launch": 776.474609375,
+                        "other_cuda": 3.8271484375,
+                        "python": 667.0439453125,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cudaGraphLaunch": 1
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 1447.345703125
+                    },
+                    "sha256": "c15e13df0b6607e107d4713c50469b37ab78ac7a9810343a1c3071b7cb46df66"
+                  },
+                  "triton": {
+                    "device": {
+                      "between_kernels_us": 16.693359375,
+                      "kernel_busy_us": 788.6865234375,
+                      "kernel_span_us": 805.3798828125,
+                      "kernel_sum_us": 788.671,
+                      "kernels": 354,
+                      "triton_rmsnorm_kernels": 16,
+                      "triton_rmsnorm_sum_us": 21.631
+                    },
+                    "file": "s128-prefill-graph-triton.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 0.0,
+                        "launch": 613.6923828125,
+                        "other_cuda": 3.037109375,
+                        "python": 910.9814453125,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cudaGraphLaunch": 1
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 1527.7109375
+                    },
+                    "sha256": "c1096eb4c5a23fdf1a7ac4f83a2de9f3be4f70a91ec2d53a5891f9a7a7647a34"
+                  }
+                },
+                "units_per_sample": 1,
+                "wall": {
+                  "latency_change_pct": -18.368854587308835,
+                  "native": {
+                    "latency_ms": 1.032152,
+                    "mad_ms": 0.002179000000000042,
+                    "max_ms": 1.035123,
+                    "min_ms": 1.027137,
+                    "samples_ms": [
+                      1.032608,
+                      1.031826,
+                      1.028721,
+                      1.032478,
+                      1.027978,
+                      1.032958,
+                      1.02856,
+                      1.03355,
+                      1.02851,
+                      1.0338,
+                      1.028139,
+                      1.035123,
+                      1.027999,
+                      1.034321,
+                      1.027858,
+                      1.033099,
+                      1.02843,
+                      1.033991,
+                      1.02845,
+                      1.03386,
+                      1.02835,
+                      1.03383,
+                      1.027859,
+                      1.033119,
+                      1.028299,
+                      1.034171,
+                      1.027137,
+                      1.033921,
+                      1.030033,
+                      1.034341
+                    ],
+                    "tokens_per_second": 124012.74230927229
+                  },
+                  "speedup": 1.2250226245686495,
+                  "tokens_per_second_change_pct": 22.50226245686495,
+                  "triton": {
+                    "latency_ms": 0.8425575000000001,
+                    "mad_ms": 0.0022699999999999942,
+                    "max_ms": 0.846329,
+                    "min_ms": 0.839095,
+                    "samples_ms": [
+                      0.845027,
+                      0.840177,
+                      0.844666,
+                      0.840277,
+                      0.845538,
+                      0.84135,
+                      0.845307,
+                      0.840098,
+                      0.843765,
+                      0.840488,
+                      0.846329,
+                      0.839907,
+                      0.843884,
+                      0.840187,
+                      0.845447,
+                      0.840778,
+                      0.844817,
+                      0.840819,
+                      0.845187,
+                      0.84133,
+                      0.844376,
+                      0.839586,
+                      0.844686,
+                      0.840868,
+                      0.844896,
+                      0.841309,
+                      0.844866,
+                      0.839095,
+                      0.844616,
+                      0.840498
+                    ],
+                    "tokens_per_second": 151918.41506366033
+                  }
+                },
+                "wall_order": {
+                  "native_first": {
+                    "median_saved_us": 183.4030000000001,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  },
+                  "triton_first": {
+                    "median_saved_us": 193.1720000000001,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  }
+                }
+              },
+              "static_eager": {
+                "additional_python_adapter_calls": {
+                  "model.layers.0.input_layernorm": 80,
+                  "model.layers.0.post_attention_layernorm": 80,
+                  "model.layers.1.input_layernorm": 80,
+                  "model.layers.1.post_attention_layernorm": 80,
+                  "model.layers.2.input_layernorm": 80,
+                  "model.layers.2.post_attention_layernorm": 80,
+                  "model.layers.3.input_layernorm": 80,
+                  "model.layers.3.post_attention_layernorm": 80,
+                  "model.layers.4.input_layernorm": 80,
+                  "model.layers.4.post_attention_layernorm": 80,
+                  "model.layers.5.input_layernorm": 80,
+                  "model.layers.5.post_attention_layernorm": 80,
+                  "model.layers.6.input_layernorm": 80,
+                  "model.layers.6.post_attention_layernorm": 80,
+                  "model.layers.7.input_layernorm": 80,
+                  "model.layers.7.post_attention_layernorm": 80
+                },
+                "host_submit": {
+                  "latency_change_pct": -6.423052918059923,
+                  "native": {
+                    "latency_ms": 6.5475095,
+                    "mad_ms": 0.019748499999999947,
+                    "max_ms": 6.591459,
+                    "min_ms": 6.483241,
+                    "samples_ms": [
+                      6.57636,
+                      6.578554,
+                      6.509591,
+                      6.557082,
+                      6.561581,
+                      6.549278,
+                      6.515102,
+                      6.517146,
+                      6.483241,
+                      6.55569,
+                      6.525522,
+                      6.557013,
+                      6.527716,
+                      6.534289,
+                      6.531925,
+                      6.542605,
+                      6.521083,
+                      6.545741,
+                      6.532144,
+                      6.540831,
+                      6.531133,
+                      6.526804,
+                      6.551622,
+                      6.591459,
+                      6.567213,
+                      6.567322,
+                      6.572162,
+                      6.57664,
+                      6.561301,
+                      6.577652
+                    ]
+                  },
+                  "speedup": 1.0686392655280323,
+                  "triton": {
+                    "latency_ms": 6.1269595,
+                    "mad_ms": 0.015369499999999814,
+                    "max_ms": 6.182602,
+                    "min_ms": 6.086126,
+                    "samples_ms": [
+                      6.099603,
+                      6.115162,
+                      6.107958,
+                      6.122145,
+                      6.137545,
+                      6.127596,
+                      6.118469,
+                      6.112306,
+                      6.086126,
+                      6.098109,
+                      6.123298,
+                      6.126323,
+                      6.128137,
+                      6.110874,
+                      6.122636,
+                      6.123588,
+                      6.13491,
+                      6.105353,
+                      6.101025,
+                      6.134789,
+                      6.131203,
+                      6.145411,
+                      6.182602,
+                      6.1455,
+                      6.168084,
+                      6.153476,
+                      6.161692,
+                      6.152003,
+                      6.180638,
+                      6.137395
+                    ]
+                  }
+                },
+                "stream_span": {
+                  "latency_change_pct": -6.408708959005994,
+                  "native": {
+                    "latency_ms": 6.566816091537476,
+                    "mad_ms": 0.018527746200561523,
+                    "max_ms": 6.610144138336182,
+                    "min_ms": 6.502399921417236,
+                    "samples_ms": [
+                      6.595583915710449,
+                      6.597631931304932,
+                      6.5279998779296875,
+                      6.576320171356201,
+                      6.581247806549072,
+                      6.56876802444458,
+                      6.534175872802734,
+                      6.536191940307617,
+                      6.502399921417236,
+                      6.574079990386963,
+                      6.543360233306885,
+                      6.575104236602783,
+                      6.5456318855285645,
+                      6.552576065063477,
+                      6.551487922668457,
+                      6.560768127441406,
+                      6.5404157638549805,
+                      6.564864158630371,
+                      6.550528049468994,
+                      6.559743881225586,
+                      6.550528049468994,
+                      6.545407772064209,
+                      6.571008205413818,
+                      6.610144138336182,
+                      6.585343837738037,
+                      6.585343837738037,
+                      6.590559959411621,
+                      6.596479892730713,
+                      6.58022403717041,
+                      6.5966081619262695
+                    ]
+                  },
+                  "speedup": 1.0684754840725394,
+                  "triton": {
+                    "latency_ms": 6.145967960357666,
+                    "mad_ms": 0.014256000518798828,
+                    "max_ms": 6.201344013214111,
+                    "min_ms": 6.105088233947754,
+                    "samples_ms": [
+                      6.1184000968933105,
+                      6.13375997543335,
+                      6.1266560554504395,
+                      6.14086389541626,
+                      6.156288146972656,
+                      6.146912097930908,
+                      6.136896133422852,
+                      6.139872074127197,
+                      6.105088233947754,
+                      6.116543769836426,
+                      6.141952037811279,
+                      6.145023822784424,
+                      6.147071838378906,
+                      6.129663944244385,
+                      6.141952037811279,
+                      6.142848014831543,
+                      6.1533122062683105,
+                      6.1235198974609375,
+                      6.119423866271973,
+                      6.1533122062683105,
+                      6.150144100189209,
+                      6.164480209350586,
+                      6.201344013214111,
+                      6.164480209350586,
+                      6.187071800231934,
+                      6.172512054443359,
+                      6.180863857269287,
+                      6.170623779296875,
+                      6.200255870819092,
+                      6.156288146972656
+                    ]
+                  }
+                },
+                "submissions_per_sample": 1,
+                "traces": {
+                  "native": {
+                    "device": {
+                      "between_kernels_us": 12401.3330078125,
+                      "kernel_busy_us": 1038.1201171875,
+                      "kernel_span_us": 13439.453125,
+                      "kernel_sum_us": 1038.119,
+                      "kernels": 466,
+                      "triton_rmsnorm_kernels": 0,
+                      "triton_rmsnorm_sum_us": 0
+                    },
+                    "file": "s128-prefill-static_eager-native.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 7025.611328125,
+                        "launch": 2599.373046875,
+                        "other_cuda": 21.861328125,
+                        "python": 4557.498046875,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cuLaunchKernel": 48,
+                        "cudaLaunchKernel": 418
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 14204.34375
+                    },
+                    "sha256": "08743fc5c8eff1c841d432c2b693d116b75473e51a552de9e73fb081b33680ee"
+                  },
+                  "triton": {
+                    "device": {
+                      "between_kernels_us": 12280.748046875,
+                      "kernel_busy_us": 840.015625,
+                      "kernel_span_us": 13120.763671875,
+                      "kernel_sum_us": 840.006,
+                      "kernels": 354,
+                      "triton_rmsnorm_kernels": 16,
+                      "triton_rmsnorm_sum_us": 22.144
+                    },
+                    "file": "s128-prefill-static_eager-triton.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 5784.51953125,
+                        "launch": 2324.021484375,
+                        "other_cuda": 22.455078125,
+                        "python": 5749.5146484375,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cuLaunchKernel": 48,
+                        "cuLaunchKernelEx": 16,
+                        "cudaLaunchKernel": 290
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 13880.5107421875
+                    },
+                    "sha256": "e3a597142ee239882e52ad310125975ded4956bcacafd8b3bd110a80ce76177f"
+                  }
+                },
+                "units_per_sample": 1,
+                "wall": {
+                  "latency_change_pct": -6.212250463749025,
+                  "native": {
+                    "latency_ms": 6.569286,
+                    "mad_ms": 0.0198735000000001,
+                    "max_ms": 6.619102,
+                    "min_ms": 6.50875,
+                    "samples_ms": [
+                      6.587852,
+                      6.566941,
+                      6.57651,
+                      6.594435,
+                      6.609644,
+                      6.619102,
+                      6.582491,
+                      6.616477,
+                      6.572883,
+                      6.574256,
+                      6.590657,
+                      6.576991,
+                      6.571631,
+                      6.589125,
+                      6.587562,
+                      6.583413,
+                      6.561211,
+                      6.537715,
+                      6.537445,
+                      6.559728,
+                      6.5401,
+                      6.549378,
+                      6.50875,
+                      6.525031,
+                      6.537204,
+                      6.548135,
+                      6.54482,
+                      6.559057,
+                      6.554367,
+                      6.511706
+                    ],
+                    "tokens_per_second": 19484.613700788792
+                  },
+                  "speedup": 1.0662373337079365,
+                  "tokens_per_second_change_pct": 6.62373337079365,
+                  "triton": {
+                    "latency_ms": 6.1611855,
+                    "mad_ms": 0.01554499999999992,
+                    "max_ms": 6.235624,
+                    "min_ms": 6.099221,
+                    "samples_ms": [
+                      6.176831,
+                      6.15574,
+                      6.165289,
+                      6.162734,
+                      6.168925,
+                      6.174146,
+                      6.166181,
+                      6.157123,
+                      6.169788,
+                      6.175909,
+                      6.177051,
+                      6.235624,
+                      6.186048,
+                      6.188643,
+                      6.167082,
+                      6.158776,
+                      6.163084,
+                      6.106135,
+                      6.115673,
+                      6.126133,
+                      6.131794,
+                      6.118648,
+                      6.137836,
+                      6.145741,
+                      6.162533,
+                      6.14495,
+                      6.159838,
+                      6.122516,
+                      6.111946,
+                      6.099221
+                    ],
+                    "tokens_per_second": 20775.22256065817
+                  }
+                },
+                "wall_order": {
+                  "native_first": {
+                    "median_saved_us": 411.02099999999984,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  },
+                  "triton_first": {
+                    "median_saved_us": 424.6370000000006,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  }
+                }
+              }
+            },
+            "rmsnorm": {
+              "eager": {
+                "additional_python_adapter_calls": {
+                  "model.layers.0.input_layernorm": 970,
+                  "model.layers.0.post_attention_layernorm": 0,
+                  "model.layers.1.input_layernorm": 0,
+                  "model.layers.1.post_attention_layernorm": 0,
+                  "model.layers.2.input_layernorm": 0,
+                  "model.layers.2.post_attention_layernorm": 0,
+                  "model.layers.3.input_layernorm": 0,
+                  "model.layers.3.post_attention_layernorm": 0,
+                  "model.layers.4.input_layernorm": 0,
+                  "model.layers.4.post_attention_layernorm": 0,
+                  "model.layers.5.input_layernorm": 0,
+                  "model.layers.5.post_attention_layernorm": 0,
+                  "model.layers.6.input_layernorm": 0,
+                  "model.layers.6.post_attention_layernorm": 0,
+                  "model.layers.7.input_layernorm": 0,
+                  "model.layers.7.post_attention_layernorm": 0
+                },
+                "host_submit": {
+                  "latency_change_pct": -45.24144016632904,
+                  "native": {
+                    "latency_ms": 0.072882640625,
+                    "mad_ms": 0.00032170312499999604,
+                    "max_ms": 0.07367090625,
+                    "min_ms": 0.07222715625,
+                    "samples_ms": [
+                      0.07362046875,
+                      0.07345234375,
+                      0.07235990625,
+                      0.072862125,
+                      0.07354375,
+                      0.07299396875,
+                      0.072491125,
+                      0.0726930625,
+                      0.0725615625,
+                      0.073389375,
+                      0.07258975,
+                      0.07342009375,
+                      0.07316553125,
+                      0.07290315625,
+                      0.07274690625,
+                      0.07268303125,
+                      0.07257125,
+                      0.07293728125,
+                      0.07222715625,
+                      0.07254340625,
+                      0.0725603125,
+                      0.07367090625,
+                      0.07228665625,
+                      0.07310196875,
+                      0.07242253125,
+                      0.072860875,
+                      0.07295075,
+                      0.07329734375,
+                      0.07304340625,
+                      0.07345671875
+                    ]
+                  },
+                  "speedup": 1.8261985030970473,
+                  "triton": {
+                    "latency_ms": 0.039909484375,
+                    "mad_ms": 0.0002197968750000008,
+                    "max_ms": 0.04046415625,
+                    "min_ms": 0.0393495,
+                    "samples_ms": [
+                      0.04041090625,
+                      0.040162625,
+                      0.0403501875,
+                      0.03952765625,
+                      0.03994471875,
+                      0.039405875,
+                      0.03975965625,
+                      0.03994409375,
+                      0.040387125,
+                      0.0393495,
+                      0.039874875,
+                      0.03949571875,
+                      0.03995940625,
+                      0.03972584375,
+                      0.04033421875,
+                      0.04001921875,
+                      0.039806,
+                      0.039956625,
+                      0.0398050625,
+                      0.03942903125,
+                      0.03981603125,
+                      0.03962940625,
+                      0.03997509375,
+                      0.03970675,
+                      0.0400376875,
+                      0.03945440625,
+                      0.04014634375,
+                      0.04046415625,
+                      0.04007840625,
+                      0.0396463125
+                    ]
+                  }
+                },
+                "stream_span": {
+                  "latency_change_pct": -45.022067843685996,
+                  "native": {
+                    "latency_ms": 0.07340399920940399,
+                    "mad_ms": 0.0003379993140697479,
+                    "max_ms": 0.07420799881219864,
+                    "min_ms": 0.07276999950408936,
+                    "samples_ms": [
+                      0.07420799881219864,
+                      0.07402300089597702,
+                      0.07289399951696396,
+                      0.07337599992752075,
+                      0.07405100017786026,
+                      0.0735040009021759,
+                      0.07305599749088287,
+                      0.07321599870920181,
+                      0.07305999845266342,
+                      0.07391999661922455,
+                      0.07311499863862991,
+                      0.07395199686288834,
+                      0.07373599708080292,
+                      0.07343199849128723,
+                      0.07327999919652939,
+                      0.07321599870920181,
+                      0.07308799773454666,
+                      0.07344000041484833,
+                      0.07276999950408936,
+                      0.07305599749088287,
+                      0.07308799773454666,
+                      0.07420500367879868,
+                      0.07280000299215317,
+                      0.07363200187683105,
+                      0.07295800000429153,
+                      0.07337599992752075,
+                      0.07347200065851212,
+                      0.07381799817085266,
+                      0.07356800138950348,
+                      0.07398000359535217
+                    ]
+                  },
+                  "speedup": 1.8189116264991314,
+                  "triton": {
+                    "latency_ms": 0.040356000885367393,
+                    "mad_ms": 0.00022299960255622864,
+                    "max_ms": 0.04092799872159958,
+                    "min_ms": 0.0398080013692379,
+                    "samples_ms": [
+                      0.04089599847793579,
+                      0.04064000025391579,
+                      0.04083099961280823,
+                      0.03999999910593033,
+                      0.040421999990940094,
+                      0.0398700013756752,
+                      0.04022400081157684,
+                      0.04038500040769577,
+                      0.04083799943327904,
+                      0.0398080013692379,
+                      0.04032700136303902,
+                      0.03996000066399574,
+                      0.04041599854826927,
+                      0.040160998702049255,
+                      0.040800001472234726,
+                      0.04047999903559685,
+                      0.04028800129890442,
+                      0.04041599854826927,
+                      0.04025600105524063,
+                      0.03987300023436546,
+                      0.04028800129890442,
+                      0.04008900001645088,
+                      0.04044799879193306,
+                      0.04016000032424927,
+                      0.040481001138687134,
+                      0.039928000420331955,
+                      0.040605999529361725,
+                      0.04092799872159958,
+                      0.04054399952292442,
+                      0.04009599983692169
+                    ]
+                  }
+                },
+                "submissions_per_sample": 32,
+                "traces": {
+                  "native": {
+                    "device": {
+                      "between_kernels_us": 4616.3349609375,
+                      "kernel_busy_us": 425.6865234375,
+                      "kernel_span_us": 5042.021484375,
+                      "kernel_sum_us": 425.665,
+                      "kernels": 256,
+                      "triton_rmsnorm_kernels": 0,
+                      "triton_rmsnorm_sum_us": 0
+                    },
+                    "file": "s128-rmsnorm-eager-native.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 4468.115234375,
+                        "launch": 1527.84765625,
+                        "other_cuda": 0.0,
+                        "python": 1472.5048828125,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cudaLaunchKernel": 256
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 7468.4677734375
+                    },
+                    "sha256": "b39c6760651a105f104ddab8d443f5eda6f7cf6cf3adc879a2a1fe6177a0b198"
+                  },
+                  "triton": {
+                    "device": {
+                      "between_kernels_us": 3465.2451171875,
+                      "kernel_busy_us": 40.4501953125,
+                      "kernel_span_us": 3505.6953125,
+                      "kernel_sum_us": 40.447,
+                      "kernels": 32,
+                      "triton_rmsnorm_kernels": 32,
+                      "triton_rmsnorm_sum_us": 40.447
+                    },
+                    "file": "s128-rmsnorm-eager-triton.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 359.8525390625,
+                        "launch": 469.3427734375,
+                        "other_cuda": 0.0,
+                        "python": 5131.1474609375,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cuLaunchKernelEx": 32
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 5960.3427734375
+                    },
+                    "sha256": "a4c29431634841c82be8262e1905832b808d7599c77ca6e8a6d68a6edb64e203"
+                  }
+                },
+                "units_per_sample": 32,
+                "wall_order": {
+                  "native_first": {
+                    "median_saved_us": 32.49068750000001,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  },
+                  "triton_first": {
+                    "median_saved_us": 33.41715625000001,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  }
+                }
+              },
+              "graph": {
+                "additional_python_adapter_calls": {
+                  "model.layers.0.input_layernorm": 0,
+                  "model.layers.0.post_attention_layernorm": 0,
+                  "model.layers.1.input_layernorm": 0,
+                  "model.layers.1.post_attention_layernorm": 0,
+                  "model.layers.2.input_layernorm": 0,
+                  "model.layers.2.post_attention_layernorm": 0,
+                  "model.layers.3.input_layernorm": 0,
+                  "model.layers.3.post_attention_layernorm": 0,
+                  "model.layers.4.input_layernorm": 0,
+                  "model.layers.4.post_attention_layernorm": 0,
+                  "model.layers.5.input_layernorm": 0,
+                  "model.layers.5.post_attention_layernorm": 0,
+                  "model.layers.6.input_layernorm": 0,
+                  "model.layers.6.post_attention_layernorm": 0,
+                  "model.layers.7.input_layernorm": 0,
+                  "model.layers.7.post_attention_layernorm": 0
+                },
+                "host_submit": {
+                  "latency_change_pct": -2.8128119045458644,
+                  "native": {
+                    "latency_ms": 0.000172203125,
+                    "mad_ms": 2.828124999999996e-06,
+                    "max_ms": 0.000216375,
+                    "min_ms": 0.0001675,
+                    "samples_ms": [
+                      0.00020884375,
+                      0.00017471875,
+                      0.00018409375,
+                      0.0001715625,
+                      0.00018253125,
+                      0.00017721875,
+                      0.00017565625,
+                      0.00017034375,
+                      0.00017378125,
+                      0.0001690625,
+                      0.0001721875,
+                      0.0001675,
+                      0.000216375,
+                      0.00017125,
+                      0.0001721875,
+                      0.00017003125,
+                      0.00017878125,
+                      0.00017159375,
+                      0.00018159375,
+                      0.0001703125,
+                      0.00017753125,
+                      0.000171875,
+                      0.00017596875,
+                      0.00018034375,
+                      0.000175625,
+                      0.0001690625,
+                      0.00017221875,
+                      0.00017096875,
+                      0.000171875,
+                      0.000171875
+                    ]
+                  },
+                  "speedup": 1.028942208944076,
+                  "triton": {
+                    "latency_ms": 0.000167359375,
+                    "mad_ms": 2.515624999999995e-06,
+                    "max_ms": 0.000316875,
+                    "min_ms": 0.000163125,
+                    "samples_ms": [
+                      0.0001740625,
+                      0.0001734375,
+                      0.00017628125,
+                      0.00016721875,
+                      0.00016625,
+                      0.0001684375,
+                      0.00016878125,
+                      0.0001753125,
+                      0.0001690625,
+                      0.0001659375,
+                      0.00017125,
+                      0.000165625,
+                      0.00016971875,
+                      0.00017940625,
+                      0.000165625,
+                      0.0001640625,
+                      0.000163125,
+                      0.00020290625,
+                      0.0001634375,
+                      0.00016625,
+                      0.0001646875,
+                      0.00016375,
+                      0.0001659375,
+                      0.000316875,
+                      0.00017253125,
+                      0.000165,
+                      0.00017284375,
+                      0.0001671875,
+                      0.0001675,
+                      0.00016625
+                    ]
+                  }
+                },
+                "replays_including_check_and_warmups": {
+                  "native": 81,
+                  "triton": 81
+                },
+                "stream_span": {
+                  "latency_change_pct": -88.51785306028255,
+                  "native": {
+                    "latency_ms": 0.011679000221192837,
+                    "mad_ms": 1.5003606677055359e-06,
+                    "max_ms": 0.011710000224411488,
+                    "min_ms": 0.01164500042796135,
+                    "samples_ms": [
+                      0.01170899998396635,
+                      0.011676999740302563,
+                      0.011680000461637974,
+                      0.011648000217974186,
+                      0.011680000461637974,
+                      0.011680000461637974,
+                      0.011680000461637974,
+                      0.011680000461637974,
+                      0.011680000461637974,
+                      0.01167600043118,
+                      0.011648000217974186,
+                      0.01164500042796135,
+                      0.011710000224411488,
+                      0.011648000217974186,
+                      0.011680000461637974,
+                      0.011648000217974186,
+                      0.011648000217974186,
+                      0.011672000400722027,
+                      0.0116779999807477,
+                      0.011680000461637974,
+                      0.011680000461637974,
+                      0.011672000400722027,
+                      0.0116779999807477,
+                      0.011680000461637974,
+                      0.01167600043118,
+                      0.011648000217974186,
+                      0.011680000461637974,
+                      0.011680000461637974,
+                      0.01167600043118,
+                      0.011680000461637974
+                    ]
+                  },
+                  "speedup": 8.709172642103525,
+                  "triton": {
+                    "latency_ms": 0.0013409999664872885,
+                    "mad_ms": 2.8999987989664078e-05,
+                    "max_ms": 0.0014720000326633453,
+                    "min_ms": 0.0013119999784976244,
+                    "samples_ms": [
+                      0.0013439999893307686,
+                      0.0013119999784976244,
+                      0.0013119999784976244,
+                      0.0013370000524446368,
+                      0.0013439999893307686,
+                      0.0013429999817162752,
+                      0.0013439999893307686,
+                      0.0013119999784976244,
+                      0.0013429999817162752,
+                      0.0013439999893307686,
+                      0.0013119999784976244,
+                      0.0013119999784976244,
+                      0.0013119999784976244,
+                      0.0013439999893307686,
+                      0.0013419999741017818,
+                      0.0013439999893307686,
+                      0.0013439999893307686,
+                      0.0013760000001639128,
+                      0.0013119999784976244,
+                      0.0013119999784976244,
+                      0.0013119999784976244,
+                      0.0013429999817162752,
+                      0.0013119999784976244,
+                      0.0014720000326633453,
+                      0.0013119999784976244,
+                      0.0013119999784976244,
+                      0.0013729999773204327,
+                      0.0013119999784976244,
+                      0.001339999958872795,
+                      0.0013439999893307686
+                    ]
+                  }
+                },
+                "submissions_per_sample": 1,
+                "traces": {
+                  "native": {
+                    "device": {
+                      "between_kernels_us": 11.6279296875,
+                      "kernel_busy_us": 384.4697265625,
+                      "kernel_span_us": 396.09765625,
+                      "kernel_sum_us": 384.448,
+                      "kernels": 256,
+                      "triton_rmsnorm_kernels": 0,
+                      "triton_rmsnorm_sum_us": 0
+                    },
+                    "file": "s128-rmsnorm-graph-native.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 0.0,
+                        "launch": 520.3115234375,
+                        "other_cuda": 4.046875,
+                        "python": 1235.7607421875,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cudaGraphLaunch": 1
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 1760.119140625
+                    },
+                    "sha256": "590936f693e2d6c4c8e2674253e24b5d1b999fdeb98df3cc65a0ae79de4d4a45"
+                  },
+                  "triton": {
+                    "device": {
+                      "between_kernels_us": 1.1962890625,
+                      "kernel_busy_us": 38.35546875,
+                      "kernel_span_us": 39.5517578125,
+                      "kernel_sum_us": 38.366,
+                      "kernels": 32,
+                      "triton_rmsnorm_kernels": 32,
+                      "triton_rmsnorm_sum_us": 38.366
+                    },
+                    "file": "s128-rmsnorm-graph-triton.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 0.0,
+                        "launch": 287.994140625,
+                        "other_cuda": 3.2861328125,
+                        "python": 337.8310546875,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cudaGraphLaunch": 1
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 629.111328125
+                    },
+                    "sha256": "6a1fac4603eebfa0f3b37d9e32d8d25f15011111958d8af259ee9aba3227afc9"
+                  }
+                },
+                "units_per_sample": 32,
+                "wall": {
+                  "latency_change_pct": -88.1699236657498,
+                  "native": {
+                    "latency_ms": 0.011724749999999999,
+                    "mad_ms": 5.015625000001113e-06,
+                    "max_ms": 0.01186565625,
+                    "min_ms": 0.011712875,
+                    "samples_ms": [
+                      0.01176109375,
+                      0.01174134375,
+                      0.01173165625,
+                      0.01173384375,
+                      0.011721,
+                      0.01173009375,
+                      0.0117219375,
+                      0.01171503125,
+                      0.0117250625,
+                      0.0117294375,
+                      0.0117219375,
+                      0.01172290625,
+                      0.0117169375,
+                      0.01186565625,
+                      0.011720375,
+                      0.01173540625,
+                      0.0117235,
+                      0.0117244375,
+                      0.011726,
+                      0.0117213125,
+                      0.0117250625,
+                      0.0117175625,
+                      0.01172509375,
+                      0.011721,
+                      0.011712875,
+                      0.0117238125,
+                      0.0117188125,
+                      0.011742,
+                      0.0117350625,
+                      0.011731
+                    ]
+                  },
+                  "speedup": 8.453030832141128,
+                  "triton": {
+                    "latency_ms": 0.0013870468749999998,
+                    "mad_ms": 2.8281249999997926e-06,
+                    "max_ms": 0.0014399375,
+                    "min_ms": 0.00138140625,
+                    "samples_ms": [
+                      0.0013939375,
+                      0.00139175,
+                      0.001387375,
+                      0.00138734375,
+                      0.00138421875,
+                      0.00138453125,
+                      0.00138234375,
+                      0.00138453125,
+                      0.001393625,
+                      0.00138328125,
+                      0.00138765625,
+                      0.0013851875,
+                      0.00138140625,
+                      0.00138675,
+                      0.00138234375,
+                      0.00138453125,
+                      0.0013908125,
+                      0.00138796875,
+                      0.0013901875,
+                      0.00138890625,
+                      0.00138925,
+                      0.00138421875,
+                      0.0013951875,
+                      0.00138390625,
+                      0.0014399375,
+                      0.001389875,
+                      0.00138546875,
+                      0.0013814375,
+                      0.0013889375,
+                      0.00138421875
+                    ]
+                  }
+                },
+                "wall_order": {
+                  "native_first": {
+                    "median_saved_us": 10.3358125,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  },
+                  "triton_first": {
+                    "median_saved_us": 10.3455625,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  }
+                }
+              }
+            }
+          },
+          "512": {
+            "prefill": {
+              "eager": {
+                "additional_python_adapter_calls": {
+                  "model.layers.0.input_layernorm": 40,
+                  "model.layers.0.post_attention_layernorm": 40,
+                  "model.layers.1.input_layernorm": 40,
+                  "model.layers.1.post_attention_layernorm": 40,
+                  "model.layers.2.input_layernorm": 40,
+                  "model.layers.2.post_attention_layernorm": 40,
+                  "model.layers.3.input_layernorm": 40,
+                  "model.layers.3.post_attention_layernorm": 40,
+                  "model.layers.4.input_layernorm": 40,
+                  "model.layers.4.post_attention_layernorm": 40,
+                  "model.layers.5.input_layernorm": 40,
+                  "model.layers.5.post_attention_layernorm": 40,
+                  "model.layers.6.input_layernorm": 40,
+                  "model.layers.6.post_attention_layernorm": 40,
+                  "model.layers.7.input_layernorm": 40,
+                  "model.layers.7.post_attention_layernorm": 40
+                },
+                "host_submit": {
+                  "latency_change_pct": -6.16795862838978,
+                  "native": {
+                    "latency_ms": 6.334875500000001,
+                    "mad_ms": 0.017758999999999858,
+                    "max_ms": 6.414107,
+                    "min_ms": 6.291712,
+                    "samples_ms": [
+                      6.329124,
+                      6.332561,
+                      6.304196,
+                      6.34789,
+                      6.291712,
+                      6.317502,
+                      6.306931,
+                      6.321489,
+                      6.323343,
+                      6.312993,
+                      6.339404,
+                      6.346708,
+                      6.335016,
+                      6.329425,
+                      6.334735,
+                      6.335105,
+                      6.303304,
+                      6.300369,
+                      6.311921,
+                      6.414107,
+                      6.344594,
+                      6.351336,
+                      6.313213,
+                      6.376114,
+                      6.35302,
+                      6.405621,
+                      6.373018,
+                      6.361256,
+                      6.351747,
+                      6.374321
+                    ]
+                  },
+                  "speedup": 1.0657340343258903,
+                  "triton": {
+                    "latency_ms": 5.944143,
+                    "mad_ms": 0.01192850000000023,
+                    "max_ms": 5.988659,
+                    "min_ms": 5.916881,
+                    "samples_ms": [
+                      5.933181,
+                      5.916881,
+                      5.94791,
+                      5.952639,
+                      5.941207,
+                      5.945145,
+                      5.931248,
+                      5.929876,
+                      5.934233,
+                      5.954813,
+                      5.949112,
+                      5.941518,
+                      5.930747,
+                      5.934986,
+                      5.945285,
+                      5.943141,
+                      5.942059,
+                      5.921109,
+                      5.942359,
+                      5.918012,
+                      5.976755,
+                      5.938392,
+                      5.957368,
+                      5.96334,
+                      5.969803,
+                      5.966496,
+                      5.988659,
+                      5.961797,
+                      5.980012,
+                      5.957228
+                    ]
+                  }
+                },
+                "stream_span": {
+                  "latency_change_pct": -6.143599424402191,
+                  "native": {
+                    "latency_ms": 6.352495908737183,
+                    "mad_ms": 0.017776012420654297,
+                    "max_ms": 6.432767868041992,
+                    "min_ms": 6.309887886047363,
+                    "samples_ms": [
+                      6.347775936126709,
+                      6.351712226867676,
+                      6.322175979614258,
+                      6.365344047546387,
+                      6.309887886047363,
+                      6.3354878425598145,
+                      6.325247764587402,
+                      6.339583873748779,
+                      6.341792106628418,
+                      6.331136226654053,
+                      6.356991767883301,
+                      6.364255905151367,
+                      6.351871967315674,
+                      6.348800182342529,
+                      6.353919982910156,
+                      6.353119850158691,
+                      6.321280002593994,
+                      6.318304061889648,
+                      6.334527969360352,
+                      6.432767868041992,
+                      6.363135814666748,
+                      6.37007999420166,
+                      6.3321919441223145,
+                      6.39408016204834,
+                      6.371327877044678,
+                      6.4245758056640625,
+                      6.391808032989502,
+                      6.379519939422607,
+                      6.369279861450195,
+                      6.392831802368164
+                    ]
+                  },
+                  "speedup": 1.0654574369646082,
+                  "triton": {
+                    "latency_ms": 5.962224006652832,
+                    "mad_ms": 0.01070404052734375,
+                    "max_ms": 6.006720066070557,
+                    "min_ms": 5.934080123901367,
+                    "samples_ms": [
+                      5.956607818603516,
+                      5.934080123901367,
+                      5.965824127197266,
+                      5.9699201583862305,
+                      5.958655834197998,
+                      5.962751865386963,
+                      5.949440002441406,
+                      5.946559906005859,
+                      5.951488018035889,
+                      5.972896099090576,
+                      5.96889591217041,
+                      5.959680080413818,
+                      5.954559803009033,
+                      5.952511787414551,
+                      5.962751865386963,
+                      5.961696147918701,
+                      5.960480213165283,
+                      5.93833589553833,
+                      5.960639953613281,
+                      5.93612813949585,
+                      5.994495868682861,
+                      5.956575870513916,
+                      5.9759039878845215,
+                      5.9804158210754395,
+                      5.988255977630615,
+                      5.984255790710449,
+                      6.006720066070557,
+                      5.9791998863220215,
+                      5.998591899871826,
+                      5.975039958953857
+                    ]
+                  }
+                },
+                "submissions_per_sample": 1,
+                "traces": {
+                  "native": {
+                    "device": {
+                      "between_kernels_us": 12065.3251953125,
+                      "kernel_busy_us": 1570.9990234375,
+                      "kernel_span_us": 13636.32421875,
+                      "kernel_sum_us": 1570.994,
+                      "kernels": 476,
+                      "triton_rmsnorm_kernels": 0,
+                      "triton_rmsnorm_sum_us": 0
+                    },
+                    "file": "s512-prefill-eager-native.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 6820.9931640625,
+                        "launch": 2819.75390625,
+                        "other_cuda": 67.01953125,
+                        "python": 4683.45703125,
+                        "sync": 3.607421875,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cuLaunchKernel": 32,
+                        "cudaLaunchKernel": 444
+                      },
+                      "scalar_reads": 1,
+                      "submission_us": 14394.8310546875
+                    },
+                    "sha256": "ae76b985c9764347c83f640a84fc0fa5c7c7cb062bb1178096bc4acb62c38bec"
+                  },
+                  "triton": {
+                    "device": {
+                      "between_kernels_us": 12054.0751953125,
+                      "kernel_busy_us": 1340.8544921875,
+                      "kernel_span_us": 13394.9296875,
+                      "kernel_sum_us": 1340.848,
+                      "kernels": 364,
+                      "triton_rmsnorm_kernels": 16,
+                      "triton_rmsnorm_sum_us": 28.128
+                    },
+                    "file": "s512-prefill-eager-triton.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 5852.05078125,
+                        "launch": 2371.984375,
+                        "other_cuda": 52.630859375,
+                        "python": 5922.798828125,
+                        "sync": 3.7373046875,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cuLaunchKernel": 32,
+                        "cuLaunchKernelEx": 16,
+                        "cudaLaunchKernel": 316
+                      },
+                      "scalar_reads": 1,
+                      "submission_us": 14203.2021484375
+                    },
+                    "sha256": "e7f7ead13c3ac9988ca6ca033c53e859b02cb945930983958e865d6552e97d99"
+                  }
+                },
+                "units_per_sample": 1,
+                "wall_order": {
+                  "native_first": {
+                    "median_saved_us": 410.1699999999999,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  },
+                  "triton_first": {
+                    "median_saved_us": 430.14799999999997,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  }
+                }
+              },
+              "graph": {
+                "additional_python_adapter_calls": {
+                  "model.layers.0.input_layernorm": 0,
+                  "model.layers.0.post_attention_layernorm": 0,
+                  "model.layers.1.input_layernorm": 0,
+                  "model.layers.1.post_attention_layernorm": 0,
+                  "model.layers.2.input_layernorm": 0,
+                  "model.layers.2.post_attention_layernorm": 0,
+                  "model.layers.3.input_layernorm": 0,
+                  "model.layers.3.post_attention_layernorm": 0,
+                  "model.layers.4.input_layernorm": 0,
+                  "model.layers.4.post_attention_layernorm": 0,
+                  "model.layers.5.input_layernorm": 0,
+                  "model.layers.5.post_attention_layernorm": 0,
+                  "model.layers.6.input_layernorm": 0,
+                  "model.layers.6.post_attention_layernorm": 0,
+                  "model.layers.7.input_layernorm": 0,
+                  "model.layers.7.post_attention_layernorm": 0
+                },
+                "host_submit": {
+                  "latency_change_pct": -0.2809310858846503,
+                  "native": {
+                    "latency_ms": 0.008721,
+                    "mad_ms": 0.0001244999999999996,
+                    "max_ms": 0.014939,
+                    "min_ms": 0.008467,
+                    "samples_ms": [
+                      0.0105,
+                      0.009017,
+                      0.008596,
+                      0.008627,
+                      0.008467,
+                      0.008726,
+                      0.008937,
+                      0.008827,
+                      0.008606,
+                      0.008517,
+                      0.008616,
+                      0.014939,
+                      0.008716,
+                      0.008697,
+                      0.008727,
+                      0.008877,
+                      0.008927,
+                      0.008656,
+                      0.008657,
+                      0.008597,
+                      0.008617,
+                      0.008757,
+                      0.009018,
+                      0.012073,
+                      0.008586,
+                      0.008586,
+                      0.008546,
+                      0.008857,
+                      0.008777,
+                      0.008747
+                    ]
+                  },
+                  "speedup": 1.0028172253205312,
+                  "triton": {
+                    "latency_ms": 0.0086965,
+                    "mad_ms": 0.0001405,
+                    "max_ms": 0.009749,
+                    "min_ms": 0.008387,
+                    "samples_ms": [
+                      0.009068,
+                      0.008717,
+                      0.008506,
+                      0.008527,
+                      0.008787,
+                      0.009017,
+                      0.008988,
+                      0.008777,
+                      0.008547,
+                      0.008387,
+                      0.008416,
+                      0.008586,
+                      0.008717,
+                      0.008927,
+                      0.009749,
+                      0.008666,
+                      0.008907,
+                      0.008837,
+                      0.008687,
+                      0.008587,
+                      0.008556,
+                      0.008596,
+                      0.008607,
+                      0.008577,
+                      0.008486,
+                      0.008897,
+                      0.009688,
+                      0.008797,
+                      0.008626,
+                      0.008706
+                    ]
+                  }
+                },
+                "replays_including_check_and_warmups": {
+                  "native": 81,
+                  "triton": 81
+                },
+                "stream_span": {
+                  "latency_change_pct": -13.93972088291433,
+                  "native": {
+                    "latency_ms": 1.481119990348816,
+                    "mad_ms": 0.0014719963073730469,
+                    "max_ms": 1.4898240566253662,
+                    "min_ms": 1.4784959554672241,
+                    "samples_ms": [
+                      1.4857920408248901,
+                      1.4827519655227661,
+                      1.4807039499282837,
+                      1.482591986656189,
+                      1.4796479940414429,
+                      1.4807039499282837,
+                      1.4786560535430908,
+                      1.4827519655227661,
+                      1.4796799421310425,
+                      1.481727957725525,
+                      1.4786560535430908,
+                      1.4898240566253662,
+                      1.4807039499282837,
+                      1.4827519655227661,
+                      1.4786560535430908,
+                      1.4835840463638306,
+                      1.4794880151748657,
+                      1.4846080541610718,
+                      1.4807039499282837,
+                      1.481727957725525,
+                      1.4796799421310425,
+                      1.480672001838684,
+                      1.481600046157837,
+                      1.4858239889144897,
+                      1.4807039499282837,
+                      1.481727957725525,
+                      1.4784959554672241,
+                      1.481727957725525,
+                      1.4786560535430908,
+                      1.4815360307693481
+                    ]
+                  },
+                  "speedup": 1.1619762453239226,
+                  "triton": {
+                    "latency_ms": 1.2746559977531433,
+                    "mad_ms": 0.0015360116958618164,
+                    "max_ms": 1.277951955795288,
+                    "min_ms": 1.2718080282211304,
+                    "samples_ms": [
+                      1.2769279479980469,
+                      1.2738560438156128,
+                      1.2768959999084473,
+                      1.2735999822616577,
+                      1.2746880054473877,
+                      1.2737599611282349,
+                      1.2759040594100952,
+                      1.2738560438156128,
+                      1.275871992111206,
+                      1.2728320360183716,
+                      1.2766720056533813,
+                      1.2738560438156128,
+                      1.2758400440216064,
+                      1.2728320360183716,
+                      1.2767679691314697,
+                      1.2728320360183716,
+                      1.2759040594100952,
+                      1.2718080282211304,
+                      1.274880051612854,
+                      1.2718080282211304,
+                      1.274880051612854,
+                      1.2718080282211304,
+                      1.274880051612854,
+                      1.2728320360183716,
+                      1.2769279479980469,
+                      1.2718080282211304,
+                      1.277951955795288,
+                      1.2728320360183716,
+                      1.2747520208358765,
+                      1.274623990058899
+                    ]
+                  }
+                },
+                "submissions_per_sample": 1,
+                "traces": {
+                  "native": {
+                    "device": {
+                      "between_kernels_us": 24.84765625,
+                      "kernel_busy_us": 1490.685546875,
+                      "kernel_span_us": 1515.533203125,
+                      "kernel_sum_us": 1490.672,
+                      "kernels": 474,
+                      "triton_rmsnorm_kernels": 0,
+                      "triton_rmsnorm_sum_us": 0
+                    },
+                    "file": "s512-prefill-graph-native.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 0.0,
+                        "launch": 775.283203125,
+                        "other_cuda": 3.767578125,
+                        "python": 626.71484375,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cudaGraphLaunch": 1
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 1405.765625
+                    },
+                    "sha256": "e853b5d16cb9eae15cb189dbc937aa5079100dbec68f54f14eca0b7edcca5deb"
+                  },
+                  "triton": {
+                    "device": {
+                      "between_kernels_us": 18.703125,
+                      "kernel_busy_us": 1279.35546875,
+                      "kernel_span_us": 1298.05859375,
+                      "kernel_sum_us": 1279.345,
+                      "kernels": 362,
+                      "triton_rmsnorm_kernels": 16,
+                      "triton_rmsnorm_sum_us": 27.552
+                    },
+                    "file": "s512-prefill-graph-triton.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 0.0,
+                        "launch": 635.6640625,
+                        "other_cuda": 2.865234375,
+                        "python": 1508.1328125,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cudaGraphLaunch": 1
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 2146.662109375
+                    },
+                    "sha256": "1aaee12e8d9ae87f231f922b6a591cd5096dd8c43d17b70fb437a6471b281eb5"
+                  }
+                },
+                "units_per_sample": 1,
+                "wall": {
+                  "latency_change_pct": -13.89042356342658,
+                  "native": {
+                    "latency_ms": 1.482399,
+                    "mad_ms": 0.0012375000000000025,
+                    "max_ms": 1.488505,
+                    "min_ms": 1.479408,
+                    "samples_ms": [
+                      1.488505,
+                      1.481421,
+                      1.481863,
+                      1.482454,
+                      1.48079,
+                      1.483115,
+                      1.481923,
+                      1.483956,
+                      1.479408,
+                      1.483005,
+                      1.480269,
+                      1.486151,
+                      1.481842,
+                      1.484308,
+                      1.481993,
+                      1.483896,
+                      1.4802,
+                      1.483376,
+                      1.482083,
+                      1.484397,
+                      1.481923,
+                      1.484377,
+                      1.481472,
+                      1.484969,
+                      1.481873,
+                      1.484878,
+                      1.481733,
+                      1.484147,
+                      1.482344,
+                      1.484908
+                    ],
+                    "tokens_per_second": 345386.09375748364
+                  },
+                  "speedup": 1.1613110194968614,
+                  "tokens_per_second_change_pct": 16.131101949686144,
+                  "triton": {
+                    "latency_ms": 1.2764875,
+                    "mad_ms": 0.0015935000000000255,
+                    "max_ms": 1.282649,
+                    "min_ms": 1.271939,
+                    "samples_ms": [
+                      1.279113,
+                      1.275335,
+                      1.276357,
+                      1.274363,
+                      1.276828,
+                      1.273101,
+                      1.276618,
+                      1.271939,
+                      1.2777,
+                      1.274884,
+                      1.27801,
+                      1.274874,
+                      1.278982,
+                      1.274303,
+                      1.278071,
+                      1.274824,
+                      1.279653,
+                      1.275506,
+                      1.27797,
+                      1.275836,
+                      1.277278,
+                      1.275565,
+                      1.278411,
+                      1.275946,
+                      1.282649,
+                      1.277249,
+                      1.278441,
+                      1.274092,
+                      1.278922,
+                      1.275144
+                    ],
+                    "tokens_per_second": 401100.6766615419
+                  }
+                },
+                "wall_order": {
+                  "native_first": {
+                    "median_saved_us": 203.42200000000022,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  },
+                  "triton_first": {
+                    "median_saved_us": 209.02299999999997,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  }
+                }
+              },
+              "static_eager": {
+                "additional_python_adapter_calls": {
+                  "model.layers.0.input_layernorm": 80,
+                  "model.layers.0.post_attention_layernorm": 80,
+                  "model.layers.1.input_layernorm": 80,
+                  "model.layers.1.post_attention_layernorm": 80,
+                  "model.layers.2.input_layernorm": 80,
+                  "model.layers.2.post_attention_layernorm": 80,
+                  "model.layers.3.input_layernorm": 80,
+                  "model.layers.3.post_attention_layernorm": 80,
+                  "model.layers.4.input_layernorm": 80,
+                  "model.layers.4.post_attention_layernorm": 80,
+                  "model.layers.5.input_layernorm": 80,
+                  "model.layers.5.post_attention_layernorm": 80,
+                  "model.layers.6.input_layernorm": 80,
+                  "model.layers.6.post_attention_layernorm": 80,
+                  "model.layers.7.input_layernorm": 80,
+                  "model.layers.7.post_attention_layernorm": 80
+                },
+                "host_submit": {
+                  "latency_change_pct": -6.172752924803171,
+                  "native": {
+                    "latency_ms": 6.245463,
+                    "mad_ms": 0.012484500000000232,
+                    "max_ms": 6.299366,
+                    "min_ms": 6.206678,
+                    "samples_ms": [
+                      6.232918,
+                      6.206678,
+                      6.208352,
+                      6.238901,
+                      6.22313,
+                      6.237237,
+                      6.21796,
+                      6.24369,
+                      6.213001,
+                      6.232197,
+                      6.257887,
+                      6.257266,
+                      6.248218,
+                      6.294026,
+                      6.265702,
+                      6.273988,
+                      6.257085,
+                      6.272245,
+                      6.255823,
+                      6.246114,
+                      6.252746,
+                      6.299366,
+                      6.2388,
+                      6.27508,
+                      6.24378,
+                      6.257306,
+                      6.244812,
+                      6.263147,
+                      6.233129,
+                      6.215986
+                    ]
+                  },
+                  "speedup": 1.0657884902011043,
+                  "triton": {
+                    "latency_ms": 5.859946,
+                    "mad_ms": 0.013911500000000299,
+                    "max_ms": 5.88525,
+                    "min_ms": 5.827899,
+                    "samples_ms": [
+                      5.83913,
+                      5.83334,
+                      5.844842,
+                      5.827899,
+                      5.836095,
+                      5.831236,
+                      5.839421,
+                      5.841886,
+                      5.855622,
+                      5.846555,
+                      5.862225,
+                      5.866092,
+                      5.868707,
+                      5.873697,
+                      5.879599,
+                      5.874018,
+                      5.868036,
+                      5.88525,
+                      5.871714,
+                      5.863477,
+                      5.872475,
+                      5.85449,
+                      5.867436,
+                      5.857667,
+                      5.863176,
+                      5.878777,
+                      5.883797,
+                      5.848168,
+                      5.82811,
+                      5.831105
+                    ]
+                  }
+                },
+                "stream_span": {
+                  "latency_change_pct": -6.132786598978712,
+                  "native": {
+                    "latency_ms": 6.279167890548706,
+                    "mad_ms": 0.012800216674804688,
+                    "max_ms": 6.333631992340088,
+                    "min_ms": 6.240255832672119,
+                    "samples_ms": [
+                      6.266880035400391,
+                      6.240255832672119,
+                      6.243328094482422,
+                      6.273024082183838,
+                      6.257664203643799,
+                      6.2709760665893555,
+                      6.251520156860352,
+                      6.278143882751465,
+                      6.247424125671387,
+                      6.26585578918457,
+                      6.292479991912842,
+                      6.29145622253418,
+                      6.28223991394043,
+                      6.327295780181885,
+                      6.299647808074951,
+                      6.307839870452881,
+                      6.29145622253418,
+                      6.306816101074219,
+                      6.290431976318359,
+                      6.280191898345947,
+                      6.287231922149658,
+                      6.333631992340088,
+                      6.273024082183838,
+                      6.308832168579102,
+                      6.278143882751465,
+                      6.290431976318359,
+                      6.278143882751465,
+                      6.2966718673706055,
+                      6.266880035400391,
+                      6.249631881713867
+                    ]
+                  },
+                  "speedup": 1.0653347039586454,
+                  "triton": {
+                    "latency_ms": 5.894079923629761,
+                    "mad_ms": 0.013375997543334961,
+                    "max_ms": 5.919680118560791,
+                    "min_ms": 5.8621439933776855,
+                    "samples_ms": [
+                      5.873663902282715,
+                      5.8664960861206055,
+                      5.8787841796875,
+                      5.8621439933776855,
+                      5.87059211730957,
+                      5.86521577835083,
+                      5.873727798461914,
+                      5.876543998718262,
+                      5.890048027038574,
+                      5.880832195281982,
+                      5.8961920738220215,
+                      5.900288105010986,
+                      5.903359889984131,
+                      5.907584190368652,
+                      5.914400100708008,
+                      5.902336120605469,
+                      5.901311874389648,
+                      5.919680118560791,
+                      5.905439853668213,
+                      5.897215843200684,
+                      5.906432151794434,
+                      5.888832092285156,
+                      5.902336120605469,
+                      5.8919677734375,
+                      5.897119998931885,
+                      5.9115519523620605,
+                      5.91871976852417,
+                      5.8818559646606445,
+                      5.862400054931641,
+                      5.865471839904785
+                    ]
+                  }
+                },
+                "submissions_per_sample": 1,
+                "traces": {
+                  "native": {
+                    "device": {
+                      "between_kernels_us": 11997.9541015625,
+                      "kernel_busy_us": 1567.3798828125,
+                      "kernel_span_us": 13565.333984375,
+                      "kernel_sum_us": 1567.372,
+                      "kernels": 474,
+                      "triton_rmsnorm_kernels": 0,
+                      "triton_rmsnorm_sum_us": 0
+                    },
+                    "file": "s512-prefill-static_eager-native.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 7100.6181640625,
+                        "launch": 2876.8134765625,
+                        "other_cuda": 36.6181640625,
+                        "python": 4535.76953125,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cuLaunchKernel": 32,
+                        "cudaLaunchKernel": 442
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 14549.8193359375
+                    },
+                    "sha256": "df0d1f75fc3e0cd1fef6ae37fe617dc642e9c38c3514c7e7f4667ca7ebbaba7a"
+                  },
+                  "triton": {
+                    "device": {
+                      "between_kernels_us": 11828.130859375,
+                      "kernel_busy_us": 1338.9306640625,
+                      "kernel_span_us": 13167.0615234375,
+                      "kernel_sum_us": 1338.933,
+                      "kernels": 362,
+                      "triton_rmsnorm_kernels": 16,
+                      "triton_rmsnorm_sum_us": 28.065
+                    },
+                    "file": "s512-prefill-static_eager-triton.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 7238.5634765625,
+                        "launch": 2321.125,
+                        "other_cuda": 35.671875,
+                        "python": 5737.5654296875,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cuLaunchKernel": 32,
+                        "cuLaunchKernelEx": 16,
+                        "cudaLaunchKernel": 314
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 15332.92578125
+                    },
+                    "sha256": "62dba589d80543a35eb0059b0b82f9b72a83050d7e64c0a0290df174ec25132d"
+                  }
+                },
+                "units_per_sample": 1,
+                "wall": {
+                  "latency_change_pct": -6.102619631073914,
+                  "native": {
+                    "latency_ms": 6.268898,
+                    "mad_ms": 0.030258499999999966,
+                    "max_ms": 6.503941,
+                    "min_ms": 6.215225,
+                    "samples_ms": [
+                      6.308504,
+                      6.302893,
+                      6.298655,
+                      6.220104,
+                      6.215686,
+                      6.219032,
+                      6.222418,
+                      6.242397,
+                      6.242126,
+                      6.263868,
+                      6.246625,
+                      6.261033,
+                      6.215225,
+                      6.267816,
+                      6.235383,
+                      6.270862,
+                      6.291722,
+                      6.278357,
+                      6.28032,
+                      6.261874,
+                      6.235384,
+                      6.268087,
+                      6.290429,
+                      6.410982,
+                      6.434196,
+                      6.428565,
+                      6.503941,
+                      6.299658,
+                      6.313484,
+                      6.269709
+                    ],
+                    "tokens_per_second": 81673.0468417256
+                  },
+                  "speedup": 1.0649924375642483,
+                  "tokens_per_second_change_pct": 6.499243756424833,
+                  "triton": {
+                    "latency_ms": 5.886331,
+                    "mad_ms": 0.026446000000000414,
+                    "max_ms": 6.032603,
+                    "min_ms": 5.832889,
+                    "samples_ms": [
+                      5.936378,
+                      5.904717,
+                      5.901762,
+                      5.874689,
+                      5.859489,
+                      5.848689,
+                      5.832889,
+                      5.840242,
+                      5.848238,
+                      5.863026,
+                      5.861624,
+                      5.847787,
+                      5.860281,
+                      5.871774,
+                      5.872816,
+                      5.88014,
+                      5.864269,
+                      5.915127,
+                      5.902923,
+                      5.891341,
+                      5.883616,
+                      5.889046,
+                      5.9684,
+                      5.946858,
+                      5.95285,
+                      6.032603,
+                      5.941077,
+                      5.932741,
+                      5.913414,
+                      5.908554
+                    ],
+                    "tokens_per_second": 86981.17723926839
+                  }
+                },
+                "wall_order": {
+                  "native_first": {
+                    "median_saved_us": 385.0009999999999,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  },
+                  "triton_first": {
+                    "median_saved_us": 390.7220000000002,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  }
+                }
+              }
+            },
+            "rmsnorm": {
+              "eager": {
+                "additional_python_adapter_calls": {
+                  "model.layers.0.input_layernorm": 970,
+                  "model.layers.0.post_attention_layernorm": 0,
+                  "model.layers.1.input_layernorm": 0,
+                  "model.layers.1.post_attention_layernorm": 0,
+                  "model.layers.2.input_layernorm": 0,
+                  "model.layers.2.post_attention_layernorm": 0,
+                  "model.layers.3.input_layernorm": 0,
+                  "model.layers.3.post_attention_layernorm": 0,
+                  "model.layers.4.input_layernorm": 0,
+                  "model.layers.4.post_attention_layernorm": 0,
+                  "model.layers.5.input_layernorm": 0,
+                  "model.layers.5.post_attention_layernorm": 0,
+                  "model.layers.6.input_layernorm": 0,
+                  "model.layers.6.post_attention_layernorm": 0,
+                  "model.layers.7.input_layernorm": 0,
+                  "model.layers.7.post_attention_layernorm": 0
+                },
+                "host_submit": {
+                  "latency_change_pct": -44.99176618835856,
+                  "native": {
+                    "latency_ms": 0.07209221874999999,
+                    "mad_ms": 0.0002644062500000016,
+                    "max_ms": 0.07339253125,
+                    "min_ms": 0.071514875,
+                    "samples_ms": [
+                      0.07278325,
+                      0.07235553125,
+                      0.07196040625,
+                      0.07173684375,
+                      0.07305565625,
+                      0.0728946875,
+                      0.07201740625,
+                      0.07212665625,
+                      0.072008625,
+                      0.07193065625,
+                      0.072101625,
+                      0.07251240625,
+                      0.0717625,
+                      0.07215921875,
+                      0.0718179375,
+                      0.0725274375,
+                      0.0717459375,
+                      0.0723470625,
+                      0.0722945,
+                      0.07257159375,
+                      0.07178790625,
+                      0.072059375,
+                      0.07203275,
+                      0.07235646875,
+                      0.0719766875,
+                      0.0720828125,
+                      0.071514875,
+                      0.0728333125,
+                      0.07339253125,
+                      0.07182765625
+                    ]
+                  },
+                  "speedup": 1.8179096668040433,
+                  "triton": {
+                    "latency_ms": 0.039656656250000005,
+                    "mad_ms": 0.00026301562499999806,
+                    "max_ms": 0.0403373125,
+                    "min_ms": 0.03897753125,
+                    "samples_ms": [
+                      0.0403373125,
+                      0.039394875,
+                      0.0398633125,
+                      0.03940615625,
+                      0.03966665625,
+                      0.03916446875,
+                      0.039840125,
+                      0.0397715625,
+                      0.040171375,
+                      0.0392568125,
+                      0.039487875,
+                      0.0394534375,
+                      0.03964665625,
+                      0.039706125,
+                      0.03961375,
+                      0.03932759375,
+                      0.0400624375,
+                      0.03903546875,
+                      0.0397039375,
+                      0.0393776875,
+                      0.03974275,
+                      0.04005709375,
+                      0.04028128125,
+                      0.03921296875,
+                      0.0397621875,
+                      0.03897753125,
+                      0.03968921875,
+                      0.03936515625,
+                      0.03992090625,
+                      0.03937640625
+                    ]
+                  }
+                },
+                "stream_span": {
+                  "latency_change_pct": -44.73878218969218,
+                  "native": {
+                    "latency_ms": 0.07259250059723854,
+                    "mad_ms": 0.00027200207114219666,
+                    "max_ms": 0.0738930031657219,
+                    "min_ms": 0.07200100272893906,
+                    "samples_ms": [
+                      0.07331199944019318,
+                      0.07288900017738342,
+                      0.07250600308179855,
+                      0.07225599884986877,
+                      0.07356800138950348,
+                      0.07340800017118454,
+                      0.07251700013875961,
+                      0.07264000177383423,
+                      0.07251200079917908,
+                      0.0724480003118515,
+                      0.07260899990797043,
+                      0.07302500307559967,
+                      0.07226400077342987,
+                      0.07267600297927856,
+                      0.07231999933719635,
+                      0.0730310007929802,
+                      0.0724480003118515,
+                      0.07286400347948074,
+                      0.07280000299215317,
+                      0.07309100031852722,
+                      0.07228799909353256,
+                      0.07257600128650665,
+                      0.07254400104284286,
+                      0.07289600372314453,
+                      0.07248499989509583,
+                      0.07257600128650665,
+                      0.07200100272893906,
+                      0.07353600114583969,
+                      0.0738930031657219,
+                      0.07232499867677689
+                    ]
+                  },
+                  "speedup": 1.8095873374210567,
+                  "triton": {
+                    "latency_ms": 0.04011549986898899,
+                    "mad_ms": 0.0002719983458518982,
+                    "max_ms": 0.04080500081181526,
+                    "min_ms": 0.03943200036883354,
+                    "samples_ms": [
+                      0.04080500081181526,
+                      0.03984000161290169,
+                      0.040327999740839005,
+                      0.039872001856565475,
+                      0.04013499990105629,
+                      0.039622001349925995,
+                      0.04028800129890442,
+                      0.04022900015115738,
+                      0.04064499959349632,
+                      0.039712000638246536,
+                      0.03996799886226654,
+                      0.039928000420331955,
+                      0.04009599983692169,
+                      0.04016000032424927,
+                      0.04009599983692169,
+                      0.03980199992656708,
+                      0.04052000120282173,
+                      0.03951599821448326,
+                      0.04016000032424927,
+                      0.03984000161290169,
+                      0.04022400081157684,
+                      0.040511999279260635,
+                      0.04073899984359741,
+                      0.03968000039458275,
+                      0.04019699990749359,
+                      0.03943200036883354,
+                      0.04015500098466873,
+                      0.0398080013692379,
+                      0.040383998304605484,
+                      0.03984000161290169
+                    ]
+                  }
+                },
+                "submissions_per_sample": 32,
+                "traces": {
+                  "native": {
+                    "device": {
+                      "between_kernels_us": 4506.8115234375,
+                      "kernel_busy_us": 504.8037109375,
+                      "kernel_span_us": 5011.615234375,
+                      "kernel_sum_us": 504.775,
+                      "kernels": 256,
+                      "triton_rmsnorm_kernels": 0,
+                      "triton_rmsnorm_sum_us": 0
+                    },
+                    "file": "s512-rmsnorm-eager-native.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 3969.537109375,
+                        "launch": 1511.275390625,
+                        "other_cuda": 0.0,
+                        "python": 1466.3203125,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cudaLaunchKernel": 256
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 6947.1328125
+                    },
+                    "sha256": "dafb0a6b6fd3942b1a548723beebca33d54db83808599e9fd3771f70ac8f709c"
+                  },
+                  "triton": {
+                    "device": {
+                      "between_kernels_us": 3453.62890625,
+                      "kernel_busy_us": 52.603515625,
+                      "kernel_span_us": 3506.232421875,
+                      "kernel_sum_us": 52.607,
+                      "kernels": 32,
+                      "triton_rmsnorm_kernels": 32,
+                      "triton_rmsnorm_sum_us": 52.607
+                    },
+                    "file": "s512-rmsnorm-eager-triton.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 358.4013671875,
+                        "launch": 457.29296875,
+                        "other_cuda": 0.0,
+                        "python": 4577.52734375,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cuLaunchKernelEx": 32
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 5393.2216796875
+                    },
+                    "sha256": "1cc9a034a406eb03f14b1c47e570311974182a51319999e6e49a3a2ee109a9fb"
+                  }
+                },
+                "units_per_sample": 32,
+                "wall_order": {
+                  "native_first": {
+                    "median_saved_us": 33.7101875,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  },
+                  "triton_first": {
+                    "median_saved_us": 34.69021875,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  }
+                }
+              },
+              "graph": {
+                "additional_python_adapter_calls": {
+                  "model.layers.0.input_layernorm": 0,
+                  "model.layers.0.post_attention_layernorm": 0,
+                  "model.layers.1.input_layernorm": 0,
+                  "model.layers.1.post_attention_layernorm": 0,
+                  "model.layers.2.input_layernorm": 0,
+                  "model.layers.2.post_attention_layernorm": 0,
+                  "model.layers.3.input_layernorm": 0,
+                  "model.layers.3.post_attention_layernorm": 0,
+                  "model.layers.4.input_layernorm": 0,
+                  "model.layers.4.post_attention_layernorm": 0,
+                  "model.layers.5.input_layernorm": 0,
+                  "model.layers.5.post_attention_layernorm": 0,
+                  "model.layers.6.input_layernorm": 0,
+                  "model.layers.6.post_attention_layernorm": 0,
+                  "model.layers.7.input_layernorm": 0,
+                  "model.layers.7.post_attention_layernorm": 0
+                },
+                "host_submit": {
+                  "latency_change_pct": -3.7244621225818175,
+                  "native": {
+                    "latency_ms": 0.00017284375,
+                    "mad_ms": 2.8437500000000115e-06,
+                    "max_ms": 0.00029775,
+                    "min_ms": 0.0001671875,
+                    "samples_ms": [
+                      0.00021071875,
+                      0.00017721875,
+                      0.00017846875,
+                      0.00017346875,
+                      0.0001728125,
+                      0.00017628125,
+                      0.00017971875,
+                      0.00017159375,
+                      0.00017034375,
+                      0.00017253125,
+                      0.00017284375,
+                      0.00017128125,
+                      0.00018128125,
+                      0.0001703125,
+                      0.00018221875,
+                      0.00017284375,
+                      0.00017878125,
+                      0.00017346875,
+                      0.00018096875,
+                      0.0001715625,
+                      0.0001869375,
+                      0.00017628125,
+                      0.00017034375,
+                      0.00029775,
+                      0.00017125,
+                      0.00017034375,
+                      0.000171875,
+                      0.00016846875,
+                      0.0001696875,
+                      0.0001671875
+                    ]
+                  },
+                  "speedup": 1.0386854460093897,
+                  "triton": {
+                    "latency_ms": 0.00016640625,
+                    "mad_ms": 2.0468750000000006e-06,
+                    "max_ms": 0.0001835,
+                    "min_ms": 0.0001609375,
+                    "samples_ms": [
+                      0.0001835,
+                      0.00017409375,
+                      0.00017221875,
+                      0.0001634375,
+                      0.00017284375,
+                      0.00016625,
+                      0.0001740625,
+                      0.00016625,
+                      0.00018003125,
+                      0.0001646875,
+                      0.0001725,
+                      0.0001625,
+                      0.0001675,
+                      0.00016503125,
+                      0.0001653125,
+                      0.0001653125,
+                      0.0001684375,
+                      0.00016846875,
+                      0.00017159375,
+                      0.00016625,
+                      0.000165625,
+                      0.0001640625,
+                      0.0001609375,
+                      0.0001684375,
+                      0.0001665625,
+                      0.00017440625,
+                      0.0001659375,
+                      0.0001634375,
+                      0.0001678125,
+                      0.0001653125
+                    ]
+                  }
+                },
+                "replays_including_check_and_warmups": {
+                  "native": 81,
+                  "triton": 81
+                },
+                "stream_span": {
+                  "latency_change_pct": -88.38691785724565,
+                  "native": {
+                    "latency_ms": 0.014431999996304512,
+                    "mad_ms": 5.000270903110504e-06,
+                    "max_ms": 0.014560000039637089,
+                    "min_ms": 0.014399999752640724,
+                    "samples_ms": [
+                      0.014456000179052353,
+                      0.0144640002399683,
+                      0.014431999996304512,
+                      0.014399999752640724,
+                      0.014425000175833702,
+                      0.014431999996304512,
+                      0.014399999752640724,
+                      0.014457999728620052,
+                      0.014431999996304512,
+                      0.014431999996304512,
+                      0.014430000446736813,
+                      0.01445899996906519,
+                      0.014460000209510326,
+                      0.014426999725401402,
+                      0.014431999996304512,
+                      0.014431999996304512,
+                      0.0144640002399683,
+                      0.014431999996304512,
+                      0.014457999728620052,
+                      0.014431999996304512,
+                      0.0144640002399683,
+                      0.014431999996304512,
+                      0.014461999759078026,
+                      0.014560000039637089,
+                      0.014431999996304512,
+                      0.014399999752640724,
+                      0.014426999725401402,
+                      0.014431999996304512,
+                      0.014431999996304512,
+                      0.014431999996304512
+                    ]
+                  },
+                  "speedup": 8.610978444029358,
+                  "triton": {
+                    "latency_ms": 0.0016760000144131482,
+                    "mad_ms": 1.2000033166259527e-05,
+                    "max_ms": 0.0016959999920800328,
+                    "min_ms": 0.0016639999812468886,
+                    "samples_ms": [
+                      0.0016959999920800328,
+                      0.0016639999812468886,
+                      0.0016639999812468886,
+                      0.0016639999812468886,
+                      0.0016959999920800328,
+                      0.0016959999920800328,
+                      0.0016959999920800328,
+                      0.0016639999812468886,
+                      0.0016959999920800328,
+                      0.0016639999812468886,
+                      0.0016959999920800328,
+                      0.0016639999812468886,
+                      0.0016639999812468886,
+                      0.0016949999844655395,
+                      0.0016639999812468886,
+                      0.0016639999812468886,
+                      0.0016639999812468886,
+                      0.0016959999920800328,
+                      0.001689000055193901,
+                      0.001693999976851046,
+                      0.001690999954007566,
+                      0.0016639999812468886,
+                      0.001693999976851046,
+                      0.0016959999920800328,
+                      0.0016880000475794077,
+                      0.0016639999812468886,
+                      0.0016959999920800328,
+                      0.0016639999812468886,
+                      0.0016639999812468886,
+                      0.0016639999812468886
+                    ]
+                  }
+                },
+                "submissions_per_sample": 1,
+                "traces": {
+                  "native": {
+                    "device": {
+                      "between_kernels_us": 11.65625,
+                      "kernel_busy_us": 468.6650390625,
+                      "kernel_span_us": 480.3212890625,
+                      "kernel_sum_us": 468.662,
+                      "kernels": 256,
+                      "triton_rmsnorm_kernels": 0,
+                      "triton_rmsnorm_sum_us": 0
+                    },
+                    "file": "s512-rmsnorm-graph-native.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 0.0,
+                        "launch": 529.5302734375,
+                        "other_cuda": 3.8876953125,
+                        "python": 364.9921875,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cudaGraphLaunch": 1
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 898.41015625
+                    },
+                    "sha256": "de4e2be31448e4af009cc903e779b13fc9b0235e9cb9d236e15c7b2024e1956e"
+                  },
+                  "triton": {
+                    "device": {
+                      "between_kernels_us": 1.212890625,
+                      "kernel_busy_us": 49.37890625,
+                      "kernel_span_us": 50.591796875,
+                      "kernel_sum_us": 49.376,
+                      "kernels": 32,
+                      "triton_rmsnorm_kernels": 32,
+                      "triton_rmsnorm_sum_us": 49.376
+                    },
+                    "file": "s512-rmsnorm-graph-triton.json",
+                    "host": {
+                      "exclusive_us": {
+                        "aten": 0.0,
+                        "launch": 254.0087890625,
+                        "other_cuda": 2.8544921875,
+                        "python": 330.908203125,
+                        "sync": 0.0,
+                        "unattributed": 0.0
+                      },
+                      "launch_api_events": {
+                        "cudaGraphLaunch": 1
+                      },
+                      "scalar_reads": 0,
+                      "submission_us": 587.771484375
+                    },
+                    "sha256": "3558f2f137907b11d46fd02dfb38210fba05227ebd9353b43e452382c56e2c3f"
+                  }
+                },
+                "units_per_sample": 32,
+                "wall": {
+                  "latency_change_pct": -88.04474197722818,
+                  "native": {
+                    "latency_ms": 0.014501203125,
+                    "mad_ms": 7.343749999999538e-06,
+                    "max_ms": 0.01455053125,
+                    "min_ms": 0.014486,
+                    "samples_ms": [
+                      0.01455053125,
+                      0.0145073125,
+                      0.01449946875,
+                      0.01449884375,
+                      0.01450540625,
+                      0.0144894375,
+                      0.01449009375,
+                      0.0144888125,
+                      0.01450825,
+                      0.01450103125,
+                      0.0145004375,
+                      0.0145079375,
+                      0.01450884375,
+                      0.014505125,
+                      0.014486,
+                      0.01449915625,
+                      0.01450446875,
+                      0.01451325,
+                      0.01451075,
+                      0.014501375,
+                      0.0145060625,
+                      0.0145160625,
+                      0.01448725,
+                      0.01449009375,
+                      0.01450009375,
+                      0.01448884375,
+                      0.01448728125,
+                      0.01451075,
+                      0.014491,
+                      0.0145023125
+                    ]
+                  },
+                  "speedup": 8.364520431890694,
+                  "triton": {
+                    "latency_ms": 0.00173365625,
+                    "mad_ms": 2.6562500000000544e-06,
+                    "max_ms": 0.001750875,
+                    "min_ms": 0.00172334375,
+                    "samples_ms": [
+                      0.001750875,
+                      0.00172334375,
+                      0.00174021875,
+                      0.00173365625,
+                      0.001727375,
+                      0.00173959375,
+                      0.00173615625,
+                      0.001732375,
+                      0.00173646875,
+                      0.00173115625,
+                      0.00173803125,
+                      0.001732375,
+                      0.00173709375,
+                      0.00172959375,
+                      0.0017314375,
+                      0.00172959375,
+                      0.00173428125,
+                      0.00173240625,
+                      0.00173678125,
+                      0.00173365625,
+                      0.00173490625,
+                      0.00172896875,
+                      0.001733,
+                      0.0017358125,
+                      0.00173584375,
+                      0.00172925,
+                      0.00173146875,
+                      0.00173459375,
+                      0.00173896875,
+                      0.00172928125
+                    ]
+                  }
+                },
+                "wall_order": {
+                  "native_first": {
+                    "median_saved_us": 12.764249999999999,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  },
+                  "triton_first": {
+                    "median_saved_us": 12.769875,
+                    "pairs": 15,
+                    "triton_wins": 15
+                  }
+                }
+              }
+            }
+          }
+        },
+        "protocol": {
+          "events": "separate AB/BA pass, host submit and CUDA stream span in ms per unit",
+          "profiler": "separate pass",
+          "side_stream_warmup": 10,
+          "wall": "synchronized AB/BA, original eager wall samples in timings"
+        }
+      },
+      "dtype": "torch.float16",
+      "eps": {
+        "model.layers.0.input_layernorm": 1e-06,
+        "model.layers.0.post_attention_layernorm": 1e-06,
+        "model.layers.1.input_layernorm": 1e-06,
+        "model.layers.1.post_attention_layernorm": 1e-06,
+        "model.layers.2.input_layernorm": 1e-06,
+        "model.layers.2.post_attention_layernorm": 1e-06,
+        "model.layers.3.input_layernorm": 1e-06,
+        "model.layers.3.post_attention_layernorm": 1e-06,
+        "model.layers.4.input_layernorm": 1e-06,
+        "model.layers.4.post_attention_layernorm": 1e-06,
+        "model.layers.5.input_layernorm": 1e-06,
+        "model.layers.5.post_attention_layernorm": 1e-06,
+        "model.layers.6.input_layernorm": 1e-06,
+        "model.layers.6.post_attention_layernorm": 1e-06,
+        "model.layers.7.input_layernorm": 1e-06,
+        "model.layers.7.post_attention_layernorm": 1e-06
+      },
+      "faanycard_revision": "4a3378fb7dd8335df0c5cfd82614323ea1f35a8b",
+      "hardware": {
+        "capability": [
+          8,
+          9
+        ],
+        "device": 0,
+        "driver_version": "595.112.07",
+        "max_threads_per_block": 1024,
+        "name": "NVIDIA GeForce RTX 4090",
+        "shared_memory_per_block": 101376,
+        "sm_count": 128,
+        "total_memory": 25252724736,
+        "uuid": "2349605e-3176-31c5-6961-18cb5d516508",
+        "warp_size": 32
+      },
+      "input_seed": 42,
+      "kernel_params": {
+        "BLOCK": 1024,
+        "ROWS_PER_CTA": 4,
+        "num_warps": 4
+      },
+      "logits_to_keep": 0,
+      "minimind_revision": "96de8920ad12d888fb5c1c8ab4a42065f4c2ed98",
+      "parameters": 63912192,
+      "passed": true,
+      "protocol": {
+        "op_calls_per_sample": 32,
+        "prefills_per_sample": 1,
+        "repeats_per_arm": 30,
+        "timer": "synchronized eager wall time, alternating AB/BA",
+        "warmup_per_arm": 10
+      },
+      "python": "3.12.16",
+      "replaced_norms": 16,
+      "timings": {
+        "128": {
+          "op_calls_including_warmup": 970,
+          "prefill": {
+            "latency_change_pct": -6.1788859036894355,
+            "native": {
+              "latency_ms": 6.7090250000000005,
+              "mad_ms": 0.0178045,
+              "max_ms": 6.764052,
+              "min_ms": 6.634512,
+              "samples_ms": [
+                6.667736,
+                6.699397,
+                6.736849,
+                6.712051,
+                6.744603,
+                6.704867,
+                6.708795,
+                6.700088,
+                6.709777,
+                6.726319,
+                6.715508,
+                6.725036,
+                6.726258,
+                6.764052,
+                6.71161,
+                6.719867,
+                6.720878,
+                6.723914,
+                6.709255,
+                6.746657,
+                6.634512,
+                6.636826,
+                6.655151,
+                6.68017,
+                6.69071,
+                6.645413,
+                6.660973,
+                6.665471,
+                6.674339,
+                6.65408
+              ],
+              "tokens_per_second": 19078.778212929596
+            },
+            "speedup": 1.0658581595753234,
+            "tokens_per_second_change_pct": 6.585815957532337,
+            "triton": {
+              "latency_ms": 6.294482,
+              "mad_ms": 0.01628599999999958,
+              "max_ms": 6.569055,
+              "min_ms": 6.225795,
+              "samples_ms": [
+                6.249621,
+                6.267776,
+                6.307573,
+                6.29087,
+                6.302192,
+                6.286272,
+                6.302643,
+                6.280771,
+                6.311339,
+                6.298094,
+                6.265952,
+                6.318964,
+                6.325006,
+                6.310197,
+                6.284999,
+                6.303574,
+                6.305068,
+                6.307673,
+                6.301029,
+                6.30122,
+                6.229062,
+                6.234041,
+                6.236676,
+                6.313483,
+                6.266884,
+                6.249751,
+                6.252336,
+                6.225795,
+                6.569055,
+                6.286281
+              ],
+              "tokens_per_second": 20335.271432978916
+            }
+          },
+          "prefill_calls_including_warmup": {
+            "model.layers.0.input_layernorm": 40,
+            "model.layers.0.post_attention_layernorm": 40,
+            "model.layers.1.input_layernorm": 40,
+            "model.layers.1.post_attention_layernorm": 40,
+            "model.layers.2.input_layernorm": 40,
+            "model.layers.2.post_attention_layernorm": 40,
+            "model.layers.3.input_layernorm": 40,
+            "model.layers.3.post_attention_layernorm": 40,
+            "model.layers.4.input_layernorm": 40,
+            "model.layers.4.post_attention_layernorm": 40,
+            "model.layers.5.input_layernorm": 40,
+            "model.layers.5.post_attention_layernorm": 40,
+            "model.layers.6.input_layernorm": 40,
+            "model.layers.6.post_attention_layernorm": 40,
+            "model.layers.7.input_layernorm": 40,
+            "model.layers.7.post_attention_layernorm": 40
+          },
+          "rmsnorm": {
+            "latency_change_pct": -44.90198423331672,
+            "native": {
+              "latency_ms": 0.073297359375,
+              "mad_ms": 0.00029103125000000396,
+              "max_ms": 0.0739595625,
+              "min_ms": 0.07228853125,
+              "samples_ms": [
+                0.0738261875,
+                0.0733415,
+                0.07357978125,
+                0.073597,
+                0.07286496875,
+                0.0731815,
+                0.0730571875,
+                0.07333428125,
+                0.07297234375,
+                0.0736618125,
+                0.072958875,
+                0.07331740625,
+                0.0725900625,
+                0.07291725,
+                0.07280296875,
+                0.07331928125,
+                0.0732754375,
+                0.0739595625,
+                0.07271965625,
+                0.0732773125,
+                0.07268178125,
+                0.0734491875,
+                0.07306221875,
+                0.073471125,
+                0.07228853125,
+                0.07339003125,
+                0.07307378125,
+                0.07383809375,
+                0.07347459375,
+                0.073705
+              ]
+            },
+            "speedup": 1.8149473916348924,
+            "triton": {
+              "latency_ms": 0.040385390625,
+              "mad_ms": 0.00029745312499999607,
+              "max_ms": 0.04258290625,
+              "min_ms": 0.039902125,
+              "samples_ms": [
+                0.04055215625,
+                0.040193,
+                0.04108909375,
+                0.040135375,
+                0.040321375,
+                0.0401679375,
+                0.04095353125,
+                0.039904625,
+                0.04044284375,
+                0.0401820625,
+                0.04041371875,
+                0.04042409375,
+                0.04071246875,
+                0.0403420625,
+                0.04258290625,
+                0.039902125,
+                0.0406745625,
+                0.0399099375,
+                0.040746875,
+                0.040426875,
+                0.04102834375,
+                0.04010940625,
+                0.04033171875,
+                0.0399024375,
+                0.04212515625,
+                0.0403570625,
+                0.041012375,
+                0.04006746875,
+                0.040691125,
+                0.04004553125
+              ]
+            }
+          }
+        },
+        "512": {
+          "op_calls_including_warmup": 970,
+          "prefill": {
+            "latency_change_pct": -6.200608799526863,
+            "native": {
+              "latency_ms": 6.7447490000000005,
+              "mad_ms": 0.015209500000000542,
+              "max_ms": 6.802445,
+              "min_ms": 6.687614,
+              "samples_ms": [
+                6.73266,
+                6.726829,
+                6.730897,
+                6.698736,
+                6.729745,
+                6.687614,
+                6.691812,
+                6.735948,
+                6.741438,
+                6.744714,
+                6.727521,
+                6.735977,
+                6.778289,
+                6.749012,
+                6.729334,
+                6.740466,
+                6.763901,
+                6.802445,
+                6.767297,
+                6.775053,
+                6.758591,
+                6.783408,
+                6.761716,
+                6.744784,
+                6.73697,
+                6.775693,
+                6.752749,
+                6.771806,
+                6.748441,
+                6.751517
+              ],
+              "tokens_per_second": 75910.90491284404
+            },
+            "speedup": 1.0661050004714272,
+            "tokens_per_second_change_pct": 6.61050004714272,
+            "triton": {
+              "latency_ms": 6.3265335,
+              "mad_ms": 0.015244500000000105,
+              "max_ms": 6.360113,
+              "min_ms": 6.267164,
+              "samples_ms": [
+                6.311169,
+                6.313695,
+                6.300048,
+                6.267164,
+                6.329454,
+                6.281773,
+                6.28555,
+                6.302864,
+                6.338071,
+                6.313444,
+                6.307733,
+                6.310819,
+                6.306901,
+                6.314596,
+                6.320408,
+                6.323613,
+                6.357889,
+                6.345826,
+                6.349724,
+                6.334835,
+                6.348421,
+                6.360113,
+                6.338563,
+                6.335757,
+                6.3377,
+                6.321028,
+                6.334445,
+                6.341658,
+                6.348331,
+                6.330797
+              ],
+              "tokens_per_second": 80928.99531789408
+            }
+          },
+          "prefill_calls_including_warmup": {
+            "model.layers.0.input_layernorm": 40,
+            "model.layers.0.post_attention_layernorm": 40,
+            "model.layers.1.input_layernorm": 40,
+            "model.layers.1.post_attention_layernorm": 40,
+            "model.layers.2.input_layernorm": 40,
+            "model.layers.2.post_attention_layernorm": 40,
+            "model.layers.3.input_layernorm": 40,
+            "model.layers.3.post_attention_layernorm": 40,
+            "model.layers.4.input_layernorm": 40,
+            "model.layers.4.post_attention_layernorm": 40,
+            "model.layers.5.input_layernorm": 40,
+            "model.layers.5.post_attention_layernorm": 40,
+            "model.layers.6.input_layernorm": 40,
+            "model.layers.6.post_attention_layernorm": 40,
+            "model.layers.7.input_layernorm": 40,
+            "model.layers.7.post_attention_layernorm": 40
+          },
+          "rmsnorm": {
+            "latency_change_pct": -44.25678575477351,
+            "native": {
+              "latency_ms": 0.07718375,
+              "mad_ms": 0.0003666562499999998,
+              "max_ms": 0.07870809375,
+              "min_ms": 0.07618853125,
+              "samples_ms": [
+                0.07628246875,
+                0.07660278125,
+                0.07718203125,
+                0.07870809375,
+                0.0768839375,
+                0.0782428125,
+                0.07777971875,
+                0.076822875,
+                0.07663346875,
+                0.0775561875,
+                0.077376125,
+                0.07770084375,
+                0.0768905,
+                0.077703625,
+                0.0768435625,
+                0.0775308125,
+                0.07761440625,
+                0.076548,
+                0.07618853125,
+                0.07717734375,
+                0.0770765,
+                0.07696534375,
+                0.07718546875,
+                0.0779221875,
+                0.0772355625,
+                0.07758121875,
+                0.0765818125,
+                0.07715728125,
+                0.077408375,
+                0.07736390625
+              ]
+            },
+            "speedup": 1.7939403271594334,
+            "triton": {
+              "latency_ms": 0.043024703125,
+              "mad_ms": 0.00034754687500000367,
+              "max_ms": 0.04417315625,
+              "min_ms": 0.04213265625,
+              "samples_ms": [
+                0.04260859375,
+                0.04229671875,
+                0.04349590625,
+                0.042619875,
+                0.04317375,
+                0.04220125,
+                0.04372040625,
+                0.04213265625,
+                0.04417315625,
+                0.0429811875,
+                0.0435313125,
+                0.0425446875,
+                0.04413996875,
+                0.043108,
+                0.043174375,
+                0.043211,
+                0.0429025625,
+                0.042691875,
+                0.04317403125,
+                0.0423678125,
+                0.04331025,
+                0.0430196875,
+                0.0431543125,
+                0.04296740625,
+                0.043052875,
+                0.0426624375,
+                0.04372853125,
+                0.04241603125,
+                0.04302971875,
+                0.042855625
+              ]
+            }
+          }
+        }
+      },
+      "torch": "2.9.0+cu128",
+      "transformers": "4.57.6",
+      "triton": "3.5.0",
+      "use_cache": false,
+      "weights": {
+        "revision": "edba70ec15e06bc4280fbb96ac3383d73a7eab91",
+        "sha256": "5b8c49f6c9d965092e651cafeeaeb8705558632b3fd4ac8ab319cbc5a3cbc4a0",
+        "source": "jingyaogong/minimind-3-pytorch/full_sft_768.pth"
+      }
+    },
+    "report_sha256": "c89cb4ff955fe8cc853378f546a5ac40157991e936aeeb0a506bc5287fb345e9",
+    "run_id": "49439121855",
+    "source_sha": "f979f1af25b5e9e4a3254ec2e195cf681c61e84d",
+    "status": "accepted"
+  },
+  "schema_version": 2,
+  "started_epoch": 1797298423.964948
+}
