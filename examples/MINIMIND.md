@@ -19,7 +19,35 @@ One Secure Cloud RTX 4090 in EUR-IS-2, driver 595.112.07, Python 3.12.16, PyTorc
 
 Triton won 15/15 native-first and 15/15 Triton-first pairs in every row. The static control changes only the full forward, so it has no separate isolated norm measurement. Graph timings cover replay on fixed inputs. They exclude graph setup and reuse a captured output buffer. See [how the three modes differ](#cuda-graph-and-profiler-diagnostics).
 
-**What the traces show.** One isolated norm used eight GPU kernels upstream and one with Triton. Every Triton prefill trace contained all 16 replacements, removing 112 kernel executions per forward. At S=128 the graph kernel count fell from 466 to 354, and at S=512 from 474 to 362. Each graph used one host launch per replay in both arms. In a separate unprofiled pass the median CUDA stream span fell from 1,027 to 839 µs and from 1,481 to 1,275 µs respectively. The graph's percentage gain was larger on a much shorter baseline. Its absolute p50 saving was about 190–206 µs, compared with 415–418 µs in eager.
+### Trace counts
+
+The 20 profiler files cover eight isolated RMSNorm traces and twelve full prefill traces.
+Each isolated trace contains 32 calls at hidden size 768. The native implementation executed
+256 GPU kernels across those calls and Triton executed 32. That saves seven kernels per norm.
+All 16 replacements ran in every Triton prefill trace, accounting for **16 × 7 = 112 fewer GPU
+kernel executions** per forward.
+
+Each row below pairs two prefill traces. The counts come from the host launch API events
+and device kernel events in the [recorded trace summaries](../runpod/evidence/minimind-20261215-record.json).
+The last column shows native p50 minus Triton p50, computed from the **unprofiled** samples before rounding.
+
+| S | Mode | Host launches, native → Triton | GPU kernels, native → Triton | Prefill p50 saved (µs) |
+|---:|---|---:|---:|---:|
+| 128 | Upstream eager | 468 → 356 | 468 → 356 | 414.54 |
+| 128 | Static eager | 466 → 354 | 466 → 354 | 408.10 |
+| 128 | Graph replay | 1 → 1 | 466 → 354 | 189.59 |
+| 512 | Upstream eager | 476 → 364 | 476 → 364 | 418.22 |
+| 512 | Static eager | 474 → 362 | 474 → 362 | 382.57 |
+| 512 | Graph replay | 1 → 1 | 474 → 362 | 205.91 |
+
+Static eager and graph replay executed the same number of kernels for each backend.
+Replay submitted the entire graph with one `cudaGraphLaunch`. At S=128, replay saved
+189.59 µs from a 1.0322 ms baseline, raising throughput by 22.50%. Eager saved 414.54 µs
+from a 6.7090 ms baseline, raising throughput by 6.59%.
+In a separate unprofiled pass the median CUDA stream span during replay fell from
+1,027 to 839 µs at S=128 and from 1,481 to 1,275 µs at S=512.
+
+### Verification and limitations
 
 **Limits.** The two dates used different physical cards. The native eager baseline itself went from about 3.0 ms to 6.7 ms. The second run also prepared graphs before eager timing. These runs cannot isolate host load, clocks or preparation effects. The small change between the two eager controls on December 15 suggests that removing the upstream scalar read alone does not explain the larger graph speedup. Neither run measured decode.
 
@@ -32,6 +60,26 @@ Recompute the medians and check the archived samples and receipts offline. The r
 ```bash
 python -m examples.minimind_summary runpod/evidence/minimind-20261215-record.json
 python -m unittest runpod.tests.test_paid_minimind.MiniMindRecord
+```
+
+The December 18 CPU replay verified the original archive and all 20 trace hashes.
+To repeat that check, place `minimind.tar.gz` from the original artifact in the repository
+root. This reads the traces directly from the archive and compares the recomputed
+summaries with the independent acceptance record.
+
+```bash
+python - <<'PY'
+import json
+from pathlib import Path
+from runpod.minimind_trace_check import verify_traces
+from runpod.paid_minimind import check_timings
+
+record = json.loads(Path("runpod/evidence/minimind-20261215-record.json").read_bytes())
+verified = verify_traces(record["result"], Path("minimind.tar.gz"), check_timings)
+if verified != record["independent_acceptance"]["diagnostics"]:
+    raise SystemExit("Trace replay differs from the independent receipt")
+print(verified["traces"], "traces verified")
+PY
 ```
 
 ## RTX 4090 results · 2026-12-13

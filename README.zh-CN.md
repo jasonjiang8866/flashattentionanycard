@@ -6,11 +6,29 @@
 本项目位于 `flashattentionanycard` 仓库；当前实现 GEMM、Fused RMSNorm 和 MoE grouped GEMM。
 目标平台为 Linux + NVIDIA CUDA、compute capability 8.0 及以上，包括 Ampere 与 Blackwell。
 
-[MiniMind-3 64M Dense 整模型 prefill 案例与结果](examples/MINIMIND.md)
-
 ## 项目进度
 
-更新于 **2026-12-13（新加坡时间）**。[RTX 5090 初始化对照实验](runpod/INITIALIZATION_RESULTS.md)已完成实机测量和原始数据复核。
+### RTX 4090 上的 MiniMind-3 64M Dense 整模型 prefill
+
+用 Triton 替换解码器中的 16 处 RMSNorm 后，**每次 prefill 少执行 112 个 GPU kernel**。
+[2026 年 12 月 15 日实测](runpod/evidence/minimind-20261215-record.json)使用同一份 SFT 权重和输入，
+以 FP16 运行并输出所有位置的 logits。每个箭头表示同一执行模式下的原生实现 → Triton。
+批大小为 1，每对测量轮换执行顺序，共测 30 对，按各自的延迟中位数计算吞吐量。
+
+| 序列长度 | Eager RMSNorm 加速比 | Eager prefill（tokens/s） | CUDA Graph 回放（tokens/s） |
+|---:|---:|---:|---:|
+| 128 | 1.815× | 19,079 → 20,335 (+6.59%) | 124,013 → 151,918 (+22.50%) |
+| 512 | 1.794× | 75,911 → 80,929 (+6.61%) | 345,386 → 401,101 (+16.13%) |
+
+[12 月 13 日在另一张 RTX 4090 上的实测](runpod/evidence/minimind-20261213-record.json)中，
+单算子加速比相近，Eager 整模型吞吐量却只提高了 **0.34% 和 0.47%**。
+CUDA Graph 使用固定输入，计时不含图捕获。两次实验均未测量 decode。
+
+[复现步骤](examples/MINIMIND.md#reproduce) · [20 份 trace 的计数核对](examples/MINIMIND.md#trace-counts)
+
+### 算子调优与跨卡迁移
+
+**2026 年 12 月 13 日（新加坡时间）**，[RTX 5090 初始化对照实验](runpod/INITIALIZATION_RESULTS.md)完成实机测量和原始数据复核。
 25 项 GPU 测试通过，完成 36 组搜索、**648 次尝试和 216 对独立复测**。
 在种子 2–7 上，用 RTX 4090 排名前三的配置初始化，相对随机三个合法起点的复测延迟变化为
 **GEMM -0.382%，RMSNorm +0.040%**。结果按种子计算延迟比再取中位数，负值表示源端前三组延迟更低。
