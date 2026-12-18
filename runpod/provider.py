@@ -8,6 +8,8 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
+from runpod.account_budget import amount, read_account
+
 API = "https://api.runpod.io/v2"
 REPOSITORY = "jasonjiang8866/flashattentionanycard"
 MIG = "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb"
@@ -136,32 +138,9 @@ def budget(api, reserve=1, *, horizon_hours=1):
     if not finite(reserve, 0.01) or not finite(horizon_hours, 0.001):
         raise ValueError("Invalid budget reserve")
     now = datetime.now(timezone.utc)
-    result = request(
-        "https://api.runpod.io/graphql",
-        token=api.key,
-        method="POST",
-        body={
-            "query": "query SmokeBudget($start: DateTime!, $end: DateTime!) { myself { clientBalance currentSpendPerHr dailyCharges(startDate: $start, endDate: $end) { amount } } }",
-            "variables": {
-                "start": now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat(),
-                "end": now.isoformat(),
-            },
-        },
-    )
-    if result.get("errors"):
-        raise RuntimeError("Budget query failed")
-    account = result.get("data", {}).get("myself") or {}
-    balance, spend, charges = (
-        account.get("clientBalance"),
-        account.get("currentSpendPerHr"),
-        account.get("dailyCharges"),
-    )
-    if not finite(balance) or not finite(spend) or not isinstance(charges, list):
-        raise RuntimeError("Missing budget information")
-    amounts = [c.get("amount") for c in charges if isinstance(c, dict)]
-    if len(amounts) != len(charges) or not all(finite(x, -math.inf) for x in amounts):
-        raise RuntimeError("Invalid billing history")
-    if balance < reserve or sum(abs(x) for x in amounts) + spend * horizon_hours + reserve > 500:
+    balance, spend, charged = read_account(api.call, now)
+    required = amount(reserve)
+    if balance < required or charged + spend * amount(horizon_hours) + required > 500:
         raise RuntimeError("Insufficient experiment reserve or $500 monthly budget headroom")
     return {
         "reserve_usd": reserve,
