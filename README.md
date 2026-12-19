@@ -60,7 +60,7 @@ After checking out `main` in a RunPod GPU Pod, run:
 bash runpod/bootstrap.sh smoke --output /workspace/bo-kernel-tuner/results/smoke-01
 ```
 
-The existing smoke suite checks the legacy GPU tests and runs small FP16/BF16 comparisons for GEMM, RMSNorm and MoE, then generates plots and packages results. Attention has a separate test command and is excluded from this suite.
+The existing smoke suite checks the legacy GPU tests and runs small FP16/BF16 comparisons for GEMM, RMSNorm and MoE, then generates plots and packages results. Attention uses a [separate four-shape grid and three-way confirmation](examples/FLASH_ATTN.md#fa1-grid-and-independent-confirmation).
 See the linked documentation for `performance`, cross-GPU warm-start, and study-level recovery with artifact validation.
 
 ## Installation

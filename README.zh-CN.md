@@ -53,7 +53,7 @@ Pilot 临时 Pod 已删除，并经独立流程确认不存在。GPU 与临时�
 bash runpod/bootstrap.sh smoke --output /workspace/bo-kernel-tuner/results/smoke-01
 ```
 
-现有 smoke 套件验证原有 GPU 用例，完成 GEMM、RMSNorm、MoE 的 FP16/BF16 小规模对照、出图和打包。注意力前向单独测试，尚未纳入这个套件。
+现有 smoke 套件验证原有 GPU 用例，完成 GEMM、RMSNorm、MoE 的 FP16/BF16 小规模对照、出图和打包。注意力前向使用[独立的四组 Grid 扫描与三方复测](examples/FLASH_ATTN.md#fa1-grid-and-independent-confirmation)。
 `performance`、跨 GPU warm-start 及经过产物校验的 study 级恢复见上述文档。
 
 ## 安装
