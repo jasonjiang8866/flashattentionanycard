@@ -23,6 +23,7 @@ from runpod import paid_smoke as c
 from runpod import paid_transfer as transfer
 from runpod import transfer_worker as worker
 from runpod.tests import test_cross_gpu as fixtures
+from runpod.tests.image_fixture import historical_checkout
 from runpod.tests.test_m1_verification import write
 
 
@@ -228,8 +229,10 @@ class TransferLifecycleTests(unittest.TestCase):
             self.addCleanup(p.stop)
         (self.out / "source").mkdir()
         (self.out / "source/pilot.tar.gz").write_bytes(self.fixture.source_archive.read_bytes())
+        with historical_checkout():
+            provenance = c.provenance(suite="transfer")
         self.evidence = {
-            **c.provenance(suite="transfer"),
+            **provenance,
             **transfer.prepare_contract(1.5),
             "cost": c.quote(1.5, suite="transfer"),
             "gpu": transfer.TARGET_GPU,
@@ -263,7 +266,7 @@ class TransferLifecycleTests(unittest.TestCase):
                 "price": {"secure": 1.39},
                 "dataCenters": [{"id": "TEST-1", "availability": "HIGH"}] if capacity else [],
             }
-            with patch.object(c, "budget", return_value={}):
+            with historical_checkout(), patch.object(c, "budget", return_value={}):
                 if capacity:
                     evidence = c.preflight(api, suite="transfer")
                     self.assertEqual(evidence["gpu"], transfer.TARGET_GPU)

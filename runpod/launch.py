@@ -88,6 +88,12 @@ def load_config(value):
             raise ValueError("Case ids must be unique, safe directory names")
         ids.add(case["id"])
         w = Workload(**case["workload"])
+        # Suite v1 always expands three samplers and checks the legacy GPU test file.
+        if w.kernel == "flash_attn_fwd":
+            raise ValueError(
+                "Suite v1 cannot validate flash_attn_fwd. Use the standalone tuner with "
+                "--mode tune --method grid and the separate attention correctness suite."
+            )
         if any(type(v) is not int for v in (w.m, w.n, w.k, w.data_seed, *w.expert_tokens)):
             raise ValueError("Workload dimensions, data seed and token counts must be integers")
         space = search_space(w.kernel, case["profile"])
