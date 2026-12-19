@@ -271,7 +271,15 @@ def main():
     source, destination = map(Path, sys.argv[1:3])
     try:
         spec = json.loads(source.read_text())
-        result = evaluate_confirmation(spec) if spec.get("order") is not None else evaluate(spec)
+        # FA1 uses one of six ABC permutations. Existing pairs use a list of names.
+        if isinstance(spec.get("order"), str):
+            from bo_kernel_tuner.tuner.attention import evaluate_triplet
+
+            result = evaluate_triplet(spec)
+        elif spec.get("order") is not None:
+            result = evaluate_confirmation(spec)
+        else:
+            result = evaluate(spec)
         result["status"] = "ok"
     except Exception as exc:
         import traceback
