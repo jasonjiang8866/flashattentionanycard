@@ -30,6 +30,8 @@ Neither workload showed a consistent advantage over random starting points. GEMM
 
 ## Coverage
 
+The [CPU replay](INITIALIZATION_REPLAY.md) reproduces all 648 proposals, examines repeat sensitivity and compares three first-repeat replacement rules.
+
 | Workload | Initialization | Mean distinct per study | Repeats / attempts | Winners from queue |
 |---|---|---:|---:|---:|
 | gemm | cold | 19.33 | 28/144 | — |
