@@ -3,7 +3,8 @@
 **English** | [Simplified Chinese](README.zh-CN.md)
 
 A hardware-aware GPU kernel tuning and cross-architecture transfer experiment framework built on **Optuna multivariate TPE + Triton**.
-Hosted in the `flashattentionanycard` repository, the project currently implements GEMM, Fused RMSNorm, and MoE grouped GEMM.
+The standalone tuner supports GEMM, Fused RMSNorm, MoE grouped GEMM and an experimental
+[FlashAttention-2 style causal forward kernel](examples/FLASH_ATTN.md).
 It targets Linux + NVIDIA CUDA with compute capability 8.0 or newer, including Ampere and Blackwell.
 
 [MiniMind-3 64M Dense prefill example and results](examples/MINIMIND.md)
@@ -59,7 +60,7 @@ After checking out `main` in a RunPod GPU Pod, run:
 bash runpod/bootstrap.sh smoke --output /workspace/bo-kernel-tuner/results/smoke-01
 ```
 
-By default, this runs all GPU tests, small FP16/BF16 comparisons for all three kernels, plot generation, and result packaging.
+The existing smoke suite checks the legacy GPU tests and runs small FP16/BF16 comparisons for GEMM, RMSNorm and MoE, then generates plots and packages results. Attention has a separate test command and is excluded from this suite.
 See the linked documentation for `performance`, cross-GPU warm-start, and study-level recovery with artifact validation.
 
 ## Installation
@@ -90,6 +91,7 @@ bo_kernel_tuner/
 ├── kernels/
 │   ├── __init__.py
 │   ├── gemm.py
+│   ├── flash_attn_fwd.py
 │   ├── rmsnorm.py
 │   └── moe_grouped_gemm.py
 ├── tuner/
@@ -118,7 +120,7 @@ python -m bo_kernel_tuner.run_benchmark --dry-run --kernel gemm
 # CPU regression tests; these can also run without installing GPU dependencies:
 python -m pytest -q -m 'not gpu and not compile'
 
-# Compile Triton offline for sm80/sm86/sm120 without executing kernels:
+# Compile Triton offline for sm80/sm86/sm120 (also sm89 for attention) without executing kernels:
 python -m pytest -q bo_kernel_tuner/tests/test_compile.py
 
 # Run real numerical and timing checks on a GPU machine:
@@ -166,6 +168,7 @@ Other concurrent GPU work still interferes with measurements, so use an exclusiv
 |---|---|---:|
 | GEMM | BLOCK_M/N/K, GROUP_M, num_warps, num_stages | 432 |
 | RMSNorm | ROWS_PER_CTA, num_warps | 12 |
+| Causal attention forward (FP16) | BLOCK_M/N, num_warps, num_stages | 54 per shape, 30 or 36 after static checks |
 | MoE grouped GEMM | BLOCK_M/N/K, CTA_MULTIPLIER, num_warps, num_stages | 432 |
 
 All three methods use **exactly the same categorical domains**. GridSampler shuffles the Cartesian product using the seed to avoid lexicographic bias.
@@ -182,7 +185,7 @@ This is not a cross-device surrogate model that takes architecture features as i
 ### Resource constraints
 
 - Automatically reads the GPU name, UUID, compute capability, SM count, VRAM, per-block shared memory, and thread limits.
-- By default, prunes only clearly illegal thread configurations and configurations exceeding the RMSNorm implementation's limits.
+- Default pruning checks thread limits, RMSNorm implementation limits and attention tiles (N must not exceed either D or M).
 - The shared-memory formula is a **pipeline approximation** and is not a hard constraint by default, avoiding accidental removal of legal configurations.
   `--heuristic-smem` explicitly enables heuristic pruning, which requires a separate ablation study.
 - Actual resource feasibility is determined by the Triton compiler and CUDA launch; successful configurations record compiled shared memory, registers, and spills.
@@ -280,7 +283,8 @@ reporting the search best and confirmation values on new inputs separately. Repl
 
 Do not assume TPE is faster. Report failure rates, negative transfer, and workloads with no significant benefit; only after measuring the complete grid can you discuss the empirical optimum within that discrete space.
 
-Current kernels do not cover FlashAttention, backward, FP8, AMD/Intel, noncontiguous layouts, MoE routing/scatter, or Blackwell-specific TMA/warp-specialization.
+Attention currently requires contiguous FP16 causal self-attention with equal head counts and D=64 or 128.
+Current kernels do not cover backward, FP8, AMD/Intel, noncontiguous layouts, MoE routing/scatter, or Blackwell-specific TMA/warp-specialization.
 The project compares how efficiently search methods find the best configuration of these implementations; it does not claim to outperform cuBLAS or vendor-optimized kernels.
 
 ## References
