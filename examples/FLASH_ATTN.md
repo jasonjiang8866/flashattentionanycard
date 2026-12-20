@@ -114,7 +114,28 @@ from the raw records. Preserve the original archive separately. Local checksums 
 An ordinary worker or validation error leaves an incomplete archive with the failed phase and no accepted ranking.
 Keep raw artifacts private since device IDs and environment details may be present.
 
-**Deployment.** The old paid image predates attention. Its controller still rejects the changed workload.
+### Image validation before GPU use
+
+The [image workflow](../.github/workflows/runpod.yml) runs the [FA1 check](../runpod/attention_image.py)
+in a separate container with networking disabled. Both PR builds and manually requested publications
+check the embedded source revision, the pinned PyTorch, Triton and Optuna versions, and the runner's dry run.
+The CPU interpreter runs all 29 numerical tests in a fresh Python process. A skipped test fails the check.
+A separate process compiles the full aligned sm89 grid and checks each record against the planned shape,
+tile, exclusion reason and shared memory limit. The fixed control must fit the historical 4090 limit.
+Other over-limit tiles stay in the inventory and the search budget stays unchanged.
+
+The workflow retains `fa1-offline.json` in the `fa1-offline-<SHA>` validation artifact or the
+`runpod-publication-<SHA>` publication artifact. The file includes the plan, executed test IDs,
+per-shape counts, cubin hashes and shared bytes. For PR builds the SHA identifies the tested merge commit.
+To reproduce with an image built from a reviewed checkout, set `IMAGE` and run from that checkout.
+
+```bash
+docker run --rm --network none --entrypoint /opt/venv/bin/python "$IMAGE" \
+  -m runpod.attention_image --expected-revision "$(git rev-parse HEAD)" > fa1-offline.json
+```
+
+**Deployment.** This check runs without a GPU and cannot establish CUDA correctness or performance.
+The historical paid image predates attention. Its controller still rejects the changed workload.
 A new reviewed image digest, provisioning checks and independent cleanup are separate from this attached-device runner.
 
 ### 中文速览

@@ -22,21 +22,31 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
-def validate_tests(path):
-    """Check case identities as well as the count. A skipped case invalidates the run."""
-    launch.validate_junit(path)
-    expected = {"test_flash_sdpa_graph_pair", "test_worker_preparation_and_invalid_launch[cuda]"}
+def _case_names(device):
+    expected = {f"test_worker_preparation_and_invalid_launch[{device}]"}
     for dim in (64, 128):
-        expected.add(f"test_zero_scores_multi_batch_head_and_future_invariance[cuda-{dim}]")
+        expected.add(f"test_zero_scores_multi_batch_head_and_future_invariance[{device}-{dim}]")
         for s in (1, 31, 32, 33, 63, 64, 65, 127, 128, 129, 511, 512, 513):
-            expected.add(f"test_attention_tails[cuda-{dim}-{s}]")
+            expected.add(f"test_attention_tails[{device}-{dim}-{s}]")
+    return expected
+
+
+def validate_tests(path, *, interpreter=False):
+    """Require exactly the selected suite. Interpreter evidence never qualifies for CUDA."""
+    expected = _case_names("interpreter" if interpreter else "cuda")
+    if not interpreter:
+        expected.add("test_flash_sdpa_graph_pair")
     cases = list(ET.parse(path).iter("testcase"))
+    if any(c.find(tag) is not None for c in cases for tag in ("failure", "error", "skipped")):
+        raise RuntimeError("Attention tests must pass without errors, failures or skips")
     if (
         len(cases) != len(expected)
         or {c.get("name") for c in cases} != expected
         or any(c.get("classname") != "bo_kernel_tuner.tests.test_flash_attn_fwd" for c in cases)
     ):
-        raise ValueError("Expected all 30 attention CUDA tests exactly once")
+        kind = "interpreter" if interpreter else "CUDA"
+        raise ValueError(f"Expected all {len(expected)} attention {kind} tests exactly once")
+    return sorted(expected)
 
 
 def validate_context(manifest):
