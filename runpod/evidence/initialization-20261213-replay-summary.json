@@ -1,0 +1,106 @@
+{
+  "original_run_id": 49108313235,
+  "paid_execution_accepted": false,
+  "proposals_matched": 648,
+  "trials_sha256": "6dbaf837ef0a5a6507b85e0497c3b2a01cac8302c14dd3ce42562f5e7636e285",
+  "workloads": {
+    "gemm_fp16": {
+      "attempts": 432,
+      "distinct": 352,
+      "evaluation_s": 1296.563181,
+      "first_repeat": {
+        "maximin": {
+          "expected_new_pairs": 11.165572,
+          "reference_probability": 0.002222222,
+          "studies": 18
+        },
+        "nearest": {
+          "expected_new_pairs": 2.410606,
+          "reference_probability": 0.020707071,
+          "studies": 18
+        },
+        "uniform": {
+          "expected_new_pairs": 5.907813,
+          "reference_probability": 0.004707878,
+          "studies": 18
+        }
+      },
+      "legal": 432,
+      "mean_pairs_by_arm": {
+        "cold": {
+          "pairs_at_3": 40.333333,
+          "pairs_at_6": 65.833333,
+          "pairs_final": 107.333333
+        },
+        "random_legal3": {
+          "pairs_at_3": 39.5,
+          "pairs_at_6": 66,
+          "pairs_final": 107.5
+        },
+        "source_top3": {
+          "pairs_at_3": 25,
+          "pairs_at_6": 57,
+          "pairs_final": 103.666667
+        }
+      },
+      "observed": 196,
+      "possible_pairs": 119,
+      "repeat_evaluation_s": 240.075883,
+      "repeat_improvements": 25,
+      "repeats": 80,
+      "startup_repeats": 1,
+      "studies": 18,
+      "winner_changed": 1,
+      "winner_is_repeat": 9
+    },
+    "rmsnorm_fp16": {
+      "attempts": 216,
+      "distinct": 159,
+      "evaluation_s": 620.435877,
+      "first_repeat": {
+        "maximin": {
+          "expected_new_pairs": 1.0,
+          "reference_probability": null,
+          "studies": 18
+        },
+        "nearest": {
+          "expected_new_pairs": 1.0,
+          "reference_probability": null,
+          "studies": 18
+        },
+        "uniform": {
+          "expected_new_pairs": 1.0,
+          "reference_probability": null,
+          "studies": 18
+        }
+      },
+      "legal": 12,
+      "mean_pairs_by_arm": {
+        "cold": {
+          "pairs_at_3": 2.5,
+          "pairs_at_6": 4.5,
+          "pairs_final": 8.5
+        },
+        "random_legal3": {
+          "pairs_at_3": 3,
+          "pairs_at_6": 4.833333,
+          "pairs_final": 9
+        },
+        "source_top3": {
+          "pairs_at_3": 3,
+          "pairs_at_6": 5,
+          "pairs_final": 9
+        }
+      },
+      "observed": 12,
+      "possible_pairs": 12,
+      "repeat_evaluation_s": 162.516158,
+      "repeat_improvements": 18,
+      "repeats": 57,
+      "startup_repeats": 3,
+      "studies": 18,
+      "winner_changed": 2,
+      "winner_is_repeat": 7
+    }
+  }
+}

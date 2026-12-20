@@ -13,7 +13,12 @@ It targets Linux + NVIDIA CUDA with compute capability 8.0 or newer, including A
 
 ## Project progress
 
-Updated **2026-12-13 (SGT)**. The [RTX 5090 initialization comparison](runpod/INITIALIZATION_RESULTS.md)
+**2026-12-15 · [CPU replay of all 648 proposals](runpod/INITIALIZATION_REPLAY.md).**
+There were 137 repeat evaluations. Using only the first measurement of each configuration
+changed the winner in 3 of 36 recorded searches. The replay compares three ways to replace
+the first repeat without predicting unseen GPU timings.
+
+**2026-12-13 (SGT)**. The [RTX 5090 initialization comparison](runpod/INITIALIZATION_RESULTS.md)
 completed 25 GPU tests, 36 searches, **648 attempts** and **216 paired confirmations**.
 Across seeds 2–7, the three best RTX 4090 configurations gave median latency changes of
 **-0.382% for GEMM** and **+0.040% for RMSNorm** relative to three random legal configurations.
