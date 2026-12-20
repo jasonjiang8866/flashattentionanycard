@@ -80,6 +80,8 @@ class CrossGPUArchiveTests(unittest.TestCase):
         for item in self.target.plan:
             result = c.read(self.target.output / item["path"] / "result.json")
             queue, provenance = self.queues[item["case"]["id"]]
+            for trial in result["trials"]:
+                trial["attrs"]["elapsed_s"] = 3.0 * (trial["number"] + 1)
             warm = item["label"] == "tpe_warm"
             result["metadata"].update(
                 requested_budget=item["case"]["trials"],

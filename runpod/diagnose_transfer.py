@@ -5,6 +5,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import sys
 import tarfile
 import zipfile
@@ -51,15 +52,25 @@ def study_rows(item, result, confirmation, source):
     ):
         raise ValueError("Trial budget or frozen winner disagrees with the accepted study")
     target = ranked_configs(trials)
-    first, best = {}, None
+    first, first_ms, best = {}, {}, None
+    previous_elapsed = 0
+    startup = result["metadata"]["startup_trials"] if item["label"] in {"tpe", "tpe_warm"} else None
+    confirmed = confirmation["summary"]["candidate_median_ms"]
     for number, trial in enumerate(trials):
         if trial["number"] != number:
             raise ValueError("Expected contiguous trials in recorded order")
         key = config(trial)
         first.setdefault(key, number)
         value = trial["value"] if trial["state"] == "COMPLETE" else None
-        if value is not None and (best is None or value < best):
-            best = value
+        first_measurement = first_ms.get(key)
+        if value is not None:
+            first_ms.setdefault(key, value)
+            best = value if best is None else min(value, best)
+        elapsed = trial["attrs"]["elapsed_s"]
+        if not math.isfinite(elapsed) or elapsed < previous_elapsed or elapsed <= 0:
+            raise ValueError("Invalid cumulative search clock")
+        previous_elapsed = elapsed
+        winner_match = trial["params"] == winner["params"]
         source_rank, source_trial, source_ms = source.get(key, (None, None, None))
         queue_index = trial["attrs"].get("warm_start_rank")
         yield {
@@ -77,6 +88,18 @@ def study_rows(item, result, confirmation, source):
             "target_rank": target[key][0] if key in target else None,
             "search_ms": value,
             "best_so_far_ms": best,
+            "attempt": number + 1,
+            "elapsed_s": elapsed,
+            "unique_so_far": len(first),
+            "startup_trials": startup,
+            "repeat_delta_vs_first_measured_ms": (
+                value - first_measurement
+                if value is not None and first_measurement is not None
+                else None
+            ),
+            "confirmation_minus_this_search_ms": (
+                confirmed - value if winner_match and value is not None else None
+            ),
             "confirmed_ms": (
                 confirmation["summary"]["candidate_median_ms"]
                 if number == winner["number"]
@@ -111,6 +134,111 @@ def diagnose(result_zip):
             confirmation = member(archive, f"confirmations/{path}/confirmation.json")
             rows.extend(study_rows(item, result, confirmation, rankings[item["case"]["id"]]))
     return rows
+
+
+def summaries(rows):
+    studies = defaultdict(list)
+    for row in rows:
+        studies[row["case"], row["seed"], row["method"]].append(row)
+    items = []
+    for (case, seed, method), study in sorted(studies.items()):
+        (winner,) = [r for r in study if r["confirmed_ms"] is not None]
+        queue = [r for r in study if r["queue_rank"] is not None]
+        startup = study[0]["startup_trials"]
+        # The pinned pilot had only completed trials. Count completed startup
+        # observations, without treating a failed search as an observation.
+        observed, queued_startup = 0, 0
+        for r in study:
+            if r["state"] in ("COMPLETE", "PRUNED"):
+                if startup is not None and observed < startup and r["queue_rank"] is not None:
+                    queued_startup += 1
+                observed += 1
+        items.append(
+            {
+                "case": case,
+                "seed": seed,
+                "method": method,
+                "attempts": len(study),
+                "unique_configs": study[-1]["unique_so_far"],
+                "last_trial_elapsed_s": study[-1]["elapsed_s"],
+                "startup_trials": startup,
+                "queued_startup_observations": queued_startup,
+                "winner_attempt": winner["attempt"],
+                "winner_elapsed_s": winner["elapsed_s"],
+                "winner_search_ms": winner["search_ms"],
+                "winner_confirmed_ms": winner["confirmed_ms"],
+                "winner_confirm_minus_search_pct": 100
+                * (winner["confirmed_ms"] / winner["search_ms"] - 1),
+                "queue": [
+                    {
+                        k: r[k]
+                        for k in (
+                            "attempt",
+                            "params",
+                            "source_rank",
+                            "source_best_ms",
+                            "target_rank",
+                            "search_ms",
+                        )
+                    }
+                    for r in queue
+                ],
+                "repeats": [
+                    {
+                        k: r[k]
+                        for k in (
+                            "attempt",
+                            "first_trial",
+                            "params",
+                            "search_ms",
+                            "repeat_delta_vs_first_measured_ms",
+                            "confirmation_minus_this_search_ms",
+                        )
+                    }
+                    for r in study
+                    if r["first_trial"] != r["trial"]
+                ],
+            }
+        )
+    return items
+
+
+def plot(rows, path):
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    fig = Figure(figsize=(12, 12), layout="constrained")
+    FigureCanvasAgg(fig)
+    panels = fig.subplots(4, 3, squeeze=False)
+    groups = sorted({(r["case"], r["seed"]) for r in rows})
+    colors = {"grid": "#86631b", "random": "#73808e", "tpe": "#167390", "tpe_warm": "#b44432"}
+    axes = (
+        ("attempt", "best_so_far_ms", "Attempt", "Best observed (ms)"),
+        ("elapsed_s", "best_so_far_ms", "Cumulative search time (s)", "Best observed (ms)"),
+        ("attempt", "unique_so_far", "Attempt", "Distinct configurations"),
+    )
+    for panel, (case, seed) in zip(panels, groups):
+        for ax, (x, y, xlabel, ylabel) in zip(panel, axes):
+            for method, color in colors.items():
+                study = [
+                    r for r in rows if (r["case"], r["seed"], r["method"]) == (case, seed, method)
+                ]
+                ax.step(
+                    [r[x] for r in study],
+                    [r[y] for r in study],
+                    where="post",
+                    color=color,
+                    label=method,
+                    linewidth=1.6,
+                    linestyle="--" if method in {"grid", "tpe_warm"} else "-",
+                )
+            ax.set(
+                xlabel=xlabel, ylabel=ylabel, title=f"{case.split('_')[0].upper()} · seed {seed}"
+            )
+            ax.ticklabel_format(axis="y", style="plain", useOffset=False)
+            ax.grid(alpha=0.16)
+    panels[0, 0].legend(fontsize=8)
+    fig.savefig(path, dpi=130)
 
 
 def markdown(rows):
@@ -180,10 +308,15 @@ def markdown(rows):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("result_zip", type=Path, help="original artifact 15923537790")
-    parser.add_argument("--format", choices=("csv", "markdown"), default="csv")
+    parser.add_argument("--format", choices=("csv", "markdown", "json"), default="csv")
+    parser.add_argument("--plot", type=Path, help="write the all-study convergence figure")
     args = parser.parse_args(argv)
     rows = diagnose(args.result_zip)
-    if args.format == "markdown":
+    if args.plot:
+        plot(rows, args.plot)
+    if args.format == "json":
+        print(json.dumps(summaries(rows), indent=2, allow_nan=False))
+    elif args.format == "markdown":
         sys.stdout.write(markdown(rows))
     else:
         writer = csv.DictWriter(sys.stdout, fieldnames=rows[0], lineterminator="\n")
