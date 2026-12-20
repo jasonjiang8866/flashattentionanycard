@@ -7,11 +7,30 @@ The standalone tuner supports GEMM, Fused RMSNorm, MoE grouped GEMM and an exper
 [FlashAttention-2 style causal forward kernel](examples/FLASH_ATTN.md).
 It targets Linux + NVIDIA CUDA with compute capability 8.0 or newer, including Ampere and Blackwell.
 
-[MiniMind-3 64M Dense prefill example and results](examples/MINIMIND.md)
-
 [W1 interactive report · FA2 offline compilation](https://jasonjiang8866.github.io/peft-fine-tuning-recipes-classification/MiniMind-FA2-W1.html#fa2) · [Offline HTML](examples/MiniMind-FA2-W1.html)
 
 ## Project progress
+
+### MiniMind-3 64M Dense prefill on RTX 4090
+
+Replacing 16 decoder RMSNorms with Triton removed **112 GPU kernel executions per prefill**.
+In the [December 15, 2026 run](runpod/evidence/minimind-20261215-record.json), both backends used
+the same SFT weights and input tokens, ran in FP16 and returned logits for all positions.
+Each arrow compares native → Triton within one execution mode at batch size 1.
+Throughput uses each backend's median latency from 30 alternating pairs.
+
+| Tokens | Eager RMSNorm speedup | Eager prefill (tokens/s) | CUDA Graph replay (tokens/s) |
+|---:|---:|---:|---:|
+| 128 | 1.815× | 19,079 → 20,335 (+6.59%) | 124,013 → 151,918 (+22.50%) |
+| 512 | 1.794× | 75,911 → 80,929 (+6.61%) | 345,386 → 401,101 (+16.13%) |
+
+The [December 13 run](runpod/evidence/minimind-20261213-record.json) on another RTX 4090 saw
+similar isolated speedups but only **+0.34% and +0.47%** eager prefill throughput gains.
+Graph replay uses fixed inputs and excludes capture. Neither run measured decode.
+
+[Reproduce the comparison](examples/MINIMIND.md#reproduce) · [Counts from all 20 traces](examples/MINIMIND.md#trace-counts)
+
+### Kernel tuning and cross-GPU transfer
 
 **2026-12-15 · [CPU replay of all 648 proposals](runpod/INITIALIZATION_REPLAY.md).**
 There were 137 repeat evaluations. Using only the first measurement of each configuration
