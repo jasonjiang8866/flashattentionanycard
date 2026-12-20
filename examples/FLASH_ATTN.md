@@ -61,5 +61,65 @@ python -m pytest -q -m gpu bo_kernel_tuner/tests/test_flash_attn_fwd.py
 Require all 30 tests to run without skips. These cover tails, multiple batches and heads, prefix means, future K/V perturbations, sentinel writes and a graph comparison with forced Flash SDPA.
 Report the fixed Triton configuration (64, 64, 4, 2), tuned Triton and Flash SDPA separately using new input seeds for confirmation. The current pair test is only a smoke check.
 
-The v1 RunPod launcher expands three samplers and tests a different set of kernels. It rejects attention cases until a grid-only suite with its own correctness and confirmation checks is available.
-The existing paid controller checks the workload against its pinned image. It will reject a checkout containing the new kernel until an updated image and source pin have been reviewed.
+## FA1 grid and independent confirmation
+
+The [dedicated runner](../runpod/attention.py) uses an existing GPU. It cannot create a Pod or publish an image.
+The legacy v1 suite still rejects attention workloads and retains its three-sampler plan.
+
+```bash
+# CPU only. No torch, Triton, GPU probe or output directory required.
+python -S -m runpod.attention --dry-run
+
+# Only on an already attached RTX 4090 with the pinned dependencies.
+python -m runpod.attention --run results/fa1-01 --device 0
+
+# CPU only. Use the original checkout and the unpacked result directory.
+python -m runpod.attention --verify results/fa1-01
+```
+
+**Test gate.** The runner checks PyTorch 2.9.0+cu128, Triton 3.5.0, Optuna 4.9.0, device identity
+and the exact 30 CUDA case names above. A skip, failure or missing case stops the experiment before search.
+The worker timeout applies to a single candidate or triplet. It does not bound the total run time or cost.
+
+**Search.** The four cases run in the table order, starting with S=2048 and D=64.
+Every study uses B=1, eight heads, FP16, a seeded GridSampler (seed 0) and all 54 points.
+Each row is validated, pruned or recorded as failed. The 84 static exclusions count toward
+the 216 attempts. Up to 132 isolated workers can compile, validate and time candidates.
+Only successful trials can win. Search uses input seeds 17 and 18, timing the first.
+
+**Confirmation.** Freeze the lowest valid search median per shape before measuring on new inputs.
+Each row below represents a separate process. Within each process the three arms share inputs,
+10 warmups per arm, 16 calls per CUDA Graph and 15 timed replays. The first seed in each row is timed.
+
+| Order | Input seeds | Order | Input seeds |
+|---|---|---|---|
+| ABC | 19, 20 | CBA | 21, 22 |
+| BCA | 23, 24 | ACB | 25, 26 |
+| CAB | 27, 28 | BAC | 29, 30 |
+
+- A uses the preselected Triton configuration M=64, N=64, 4 warps and 2 stages.
+- B uses the frozen winner. If it equals A, record a tuning ratio of 1 and keep both measurements for noise analysis.
+- C forces PyTorch Flash SDPA. A separate untimed profile after the last triplet checks the ATen dispatch
+  and the CUDA kernel names for that shape. Missing CUDA profiler support or fallback invalidates the comparison.
+
+For each shape, take the median of six within-process latency ratios A/B and C/B.
+A ratio above 1 favors B. The primary shape qualifies for a repeat when A/B reaches 1.05
+and B wins at least five times against A. This is a follow-up criterion for a single session.
+The comparison says nothing about model throughput or the relative efficiency of TPE and random search.
+
+**Evidence.** Each case keeps Optuna storage, all attempted configurations, worker logs, the frozen
+winner and six triplet files. A successful run writes `summary.json` and a sibling tarball.
+CPU verification checks file hashes and recomputes the results, including each search winner,
+from the raw records. Preserve the original archive separately. Local checksums alone do not authenticate its origin.
+An ordinary worker or validation error leaves an incomplete archive with the failed phase and no accepted ranking.
+Keep raw artifacts private since device IDs and environment details may be present.
+
+**Deployment.** The old paid image predates attention. Its controller still rejects the changed workload.
+A new reviewed image digest, provisioning checks and independent cleanup are separate from this attached-device runner.
+
+### 中文速览
+
+在仓库根目录运行 `python -S -m runpod.attention --dry-run` 即可查看 4 个形状、216 个配置和 24 组三方复测。
+实际运行仅使用已接入的 RTX 4090，先检查 30 个 CUDA 测试，再按形状逐一完成搜索与复测。
+A/B 衡量同一内核的调优收益，C/B 衡量相对 PyTorch Flash SDPA 的表现。比值大于 1 表示调优配置更快。
+如果固定配置本身获胜，调优收益按零报告。仅有离线编译结果时，不能据此推断真卡速度。
