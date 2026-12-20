@@ -11,6 +11,8 @@
 
 [W1 交互报告 · FA2 离线编译清单](https://jasonjiang8866.github.io/peft-fine-tuning-recipes-classification/MiniMind-FA2-W1.html#fa2) · [离线 HTML](examples/MiniMind-FA2-W1.html)
 
+[CPU 调优策略交互报告](examples/FAAC-CPU-Policies.html) · 下载后用浏览器打开，可逐步回放 3,456 场 GEMM 和 RMSNorm 合成搜索。
+
 ## 项目进度
 
 **2026-12-15 · [CPU 完整回放 648 次提案](runpod/INITIALIZATION_REPLAY.md)**。

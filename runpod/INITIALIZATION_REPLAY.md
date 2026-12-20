@@ -4,6 +4,8 @@
 
 **Repeated evaluations consumed 21.0% of candidate evaluation time.** Holding the recorded proposals fixed and ranking each configuration on its first measurement changed the selected parameters in only three studies. A real deduplication policy would also change later TPE proposals. The replay cannot estimate its speedup or its final latency.
 
+The [interactive CPU report](../examples/FAAC-CPU-Policies.html) follows the search after each replacement on synthetic objectives. Download the HTML and open it locally. In the GEMM example with the random three-point queue, nearest unseen selected the optimum in 27 of 32 seeds on the exact additive objective and 8 of 32 with noise. The RMSNorm view includes an exhaustive control over all 12 configurations. These simulations do not estimate GPU speedups.
+
 ## Which repeats mattered?
 
 Each search starts with its own empty history. An exact repeat matches every parameter, including GEMM's `GROUP_M`. A repeated evaluation can set a new search minimum without changing which parameters win.
