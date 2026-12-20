@@ -3,10 +3,13 @@
 [English](README.md) | **简体中文**
 
 基于 **Optuna multivariate TPE + Triton** 的硬件感知 GPU 算子调优与跨架构迁移实验框架。
-本项目位于 `flashattentionanycard` 仓库；当前实现 GEMM、Fused RMSNorm 和 MoE grouped GEMM。
+独立调优器支持 GEMM、Fused RMSNorm、MoE grouped GEMM，以及实验性的
+[FlashAttention-2 因果前向内核](examples/FLASH_ATTN.md)。
 目标平台为 Linux + NVIDIA CUDA、compute capability 8.0 及以上，包括 Ampere 与 Blackwell。
 
 [MiniMind-3 64M Dense 整模型 prefill 案例与结果](examples/MINIMIND.md)
+
+[W1 交互报告 · FA2 离线编译清单](https://jasonjiang8866.github.io/peft-fine-tuning-recipes-classification/MiniMind-FA2-W1.html#fa2) · [离线 HTML](examples/MiniMind-FA2-W1.html)
 
 ## 项目进度
 
@@ -52,7 +55,7 @@ Pilot 临时 Pod 已删除，并经独立流程确认不存在。GPU 与临时�
 bash runpod/bootstrap.sh smoke --output /workspace/bo-kernel-tuner/results/smoke-01
 ```
 
-默认验证全部 GPU 测试，并完成三个算子的 FP16/BF16 小规模对照、出图和结果打包。
+现有 smoke 套件验证原有 GPU 用例，完成 GEMM、RMSNorm、MoE 的 FP16/BF16 小规模对照、出图和打包。注意力前向单独测试，尚未纳入这个套件。
 `performance`、跨 GPU warm-start 及经过产物校验的 study 级恢复见上述文档。
 
 ## 安装
@@ -83,6 +86,7 @@ bo_kernel_tuner/
 ├── kernels/
 │   ├── __init__.py
 │   ├── gemm.py
+│   ├── flash_attn_fwd.py
 │   ├── rmsnorm.py
 │   └── moe_grouped_gemm.py
 ├── tuner/
@@ -111,7 +115,7 @@ python -m bo_kernel_tuner.run_benchmark --dry-run --kernel gemm
 # CPU 回归；不安装 GPU 依赖也可单独执行：
 python -m pytest -q -m 'not gpu and not compile'
 
-# Triton 离线编译到 sm80/sm86/sm120；不执行 kernel：
+# Triton 离线编译到 sm80/sm86/sm120，注意力额外覆盖 sm89。
 python -m pytest -q bo_kernel_tuner/tests/test_compile.py
 
 # 在 GPU 机器上执行真实数值/计时检查：
@@ -159,6 +163,7 @@ python -m bo_kernel_tuner.run_benchmark \
 |---|---|---:|
 | GEMM | BLOCK_M/N/K、GROUP_M、num_warps、num_stages | 432 |
 | RMSNorm | ROWS_PER_CTA、num_warps | 12 |
+| 因果注意力前向（FP16） | BLOCK_M/N、num_warps、num_stages | 每个形状 54 点，静态检查后剩 30 或 36 点 |
 | MoE grouped GEMM | BLOCK_M/N/K、CTA_MULTIPLIER、num_warps、num_stages | 432 |
 
 三种方法使用**完全相同的 categorical domain**。GridSampler 以 seed 随机排列笛卡尔积，避免词典序偏差；
@@ -175,7 +180,7 @@ TPE 显式启用 `multivariate=True`。`--startup-trials` 是开始拟合前的�
 ### 资源约束
 
 - 自动读取 GPU 名称、UUID、compute capability、SM 数、显存、每 block shared memory 和线程限制。
-- 默认只剪掉明确非法线程配置和 RMSNorm 实现上限。
+- 默认检查线程数、RMSNorm 实现上限和注意力分块约束（N 不能超过 D 或 M）。
 - shared-memory 公式是 pipeline 的**近似值**，不会默认作为硬约束误删合法配置。
   `--heuristic-smem` 显式开启启发式剪枝，需独立做消融实验。
 - 真正的资源可行性由 Triton 编译器和 CUDA launch 判断；成功配置记录编译后的 shared memory、registers 和 spills。
@@ -273,7 +278,8 @@ python -m bo_kernel_tuner.analysis.plot_metrics \
 
 不应预设 TPE 更快。报告失败率、负迁移和无显著收益的 workload；只在完整网格全部测量后，才能讨论该离散空间内的经验最优值。
 
-当前内核未覆盖 FlashAttention、backward、FP8、AMD/Intel、非 contiguous layout、MoE routing/scatter 和 Blackwell 专用 TMA/warp-specialization。
+注意力前向当前只支持连续 FP16 因果自注意力，要求 Q 和 KV 头数相等，D 为 64 或 128。
+当前内核未覆盖 backward、FP8、AMD/Intel、非 contiguous layout、MoE routing/scatter 和 Blackwell 专用 TMA/warp-specialization。
 这里只比较搜索方法找到此实现最佳配置的效率，不宣称超过 cuBLAS 或厂商最优算子。
 
 ## 参考

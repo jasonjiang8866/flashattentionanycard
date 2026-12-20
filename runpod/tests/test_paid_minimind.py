@@ -18,6 +18,7 @@ from runpod import minimind_worker, provider
 from runpod import paid_minimind as mini
 from runpod import paid_smoke as controller
 from runpod.paid_policy import MINIMIND, MINIMIND_TRACE
+from runpod.tests.image_fixture import historical_checkout
 
 
 def synthetic_trace(label, graph, kernels, folder):
@@ -368,7 +369,7 @@ class MiniMindValidation(unittest.TestCase):
                 "price": {"secure": price},
                 "dataCenters": [{"id": "TEST-1", "availability": "HIGH"}] if capacity else [],
             }
-            with patch.object(controller, "budget", return_value={}):
+            with historical_checkout(), patch.object(controller, "budget", return_value={}):
                 if price > 1.5 or not capacity:
                     with self.assertRaisesRegex(RuntimeError, "No approved GPU"):
                         controller.preflight(api, suite="minimind")
