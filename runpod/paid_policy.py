@@ -65,3 +65,60 @@ TRANSFER = replace(
     reconciled_markers=(("47496660836", 15923096632),),
     closed=True,
 )
+
+# MiniMind run 49107275541 / independent acceptance 49107992153 on 2026-12-13.
+# Close this grant and preserve the original quote inputs. Elapsed 475.651 s
+# through independent absence, incremental estimate $0.118378 (GPU + disk).
+# See evidence/minimind-20261213-record.json for both receipts and raw samples.
+MINIMIND = PaidPolicy(
+    suite="minimind",
+    authorization="faac-minimind-20261212-4090",
+    expires=1799625600,  # 2027-01-11 UTC, inside the marker retention window
+    approved_usd=10,
+    prior_usd=1.39,
+    unallocated_usd=1,
+    total_seconds=1000 * 60,
+    prior_seconds=3027,
+    max_work_seconds=30 * 60,
+    cleanup_seconds=10 * 60,
+    transfer_seconds=120,
+    min_work_seconds=10 * 60,
+    reconciled_markers=(("49107275541", 16673666386),),
+    closed=True,
+)
+
+# Run 49439121855 consumed the separate 2026-12-15 RTX 4090 grant.
+# Independent run 49440381930 accepted 20 traces and verified absence.
+# Keep the original quote for replay (528.830 s, estimated $0.131613).
+MINIMIND_TRACE = PaidPolicy(
+    suite="minimind",
+    authorization="faac-mmtrace-20261215-4090",
+    expires=1797465600,  # 2026-12-17 00:00 UTC
+    approved_usd=1,
+    prior_usd=0,
+    unallocated_usd=0.20,
+    total_seconds=40 * 60,
+    prior_seconds=0,
+    max_work_seconds=20 * 60,
+    cleanup_seconds=10 * 60,
+    transfer_seconds=180,
+    min_work_seconds=10 * 60,
+    reconciled_markers=(("49439121855", 16832577644),),
+    closed=True,
+)
+
+# Approved 2026-12-13 SGT for one RTX 5090 initialization run only.
+# US$4 and 130 min incremental, including temporary disk and 10 min cleanup.
+# Run 49108313235 consumed this grant. Keep its original quote inputs for replay.
+INITIALIZATION = replace(
+    TRANSFER,
+    authorization="faac-init-20261213-5090",
+    expires=1797292800,  # 2026-12-15 00:00 UTC
+    prior_usd=1.39,
+    prior_seconds=3027,
+    approved_usd=5.39,
+    total_seconds=3027 + 130 * 60,
+    unallocated_usd=0.50,
+    reconciled_markers=(("49108313235", 16673946149),),
+    closed=True,
+)

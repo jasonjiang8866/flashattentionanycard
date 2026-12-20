@@ -3,16 +3,25 @@
 [English](README.md) | **简体中文**
 
 基于 **Optuna multivariate TPE + Triton** 的硬件感知 GPU 算子调优与跨架构迁移实验框架。
-本项目位于 `flashattentionanycard` 仓库；当前实现 GEMM、Fused RMSNorm 和 MoE grouped GEMM。
+独立调优器支持 GEMM、Fused RMSNorm、MoE grouped GEMM，以及实验性的
+[FlashAttention-2 因果前向内核](examples/FLASH_ATTN.md)。
 目标平台为 Linux + NVIDIA CUDA、compute capability 8.0 及以上，包括 Ampere 与 Blackwell。
+
+[MiniMind-3 64M Dense 整模型 prefill 案例与结果](examples/MINIMIND.md)
+
+[W1 交互报告 · FA2 离线编译清单](https://jasonjiang8866.github.io/peft-fine-tuning-recipes-classification/MiniMind-FA2-W1.html#fa2) · [离线 HTML](examples/MiniMind-FA2-W1.html)
 
 ## 项目进度
 
-更新于 **2026-12-07（新加坡时间）**。**RTX 4090 → RTX 5090 跨卡执行及独立验收已通过**：
-25 项 GPU 测试、16 项目标 study、**288 次尝试、96 对复测**全部完成。此次未观察到 warm-start 收益：
-GEMM seed 1 的 warm 延迟比 cold TPE 高 9.41%，其余三组差异小于 0.04%。
-CPU 复盘显示，GEMM seed 1 各用 24 次尝试，warm 覆盖 19 个不同配置，cold 覆盖 22 个。
-warm 没有试到 cold seed 1 或 grid seed 0 的赢家。[搜索覆盖与逐次记录](runpod/TRANSFER_ACCEPTANCE.md#search-coverage)。
+**2026-12-15 · [CPU 完整回放 648 次提案](runpod/INITIALIZATION_REPLAY.md)**。
+其中 137 次为重复配置。固定原有搜索轨迹，每个配置只保留首次测量，36 组中仅 3 组换了最优配置。
+另对首次重复时的三种替换策略比较了覆盖率，未推算未测配置的 GPU 延迟。
+
+**2026-12-13（新加坡时间）**。[RTX 5090 初始化对照实验](runpod/INITIALIZATION_RESULTS.md)已完成实机测量和原始数据复核。
+25 项 GPU 测试通过，完成 36 组搜索、**648 次尝试和 216 对独立复测**。
+在种子 2–7 上，用 RTX 4090 排名前三的配置初始化，相对随机三个合法起点的复测延迟变化为
+**GEMM -0.382%，RMSNorm +0.040%**。结果按种子计算延迟比再取中位数，负值表示源端前三组延迟更低。
+两个算子各赢 3/6 个种子，未见稳定收益。[清理经过与费用](runpod/INITIALIZATION_RESULTS.md#recovery-and-accounting)。
 
 | 里程碑 | 已验证状态 | 证据 / 下一项交付 |
 |---|---|---|
@@ -22,6 +31,7 @@ warm 没有试到 cold seed 1 或 grid seed 0 的赢家。[搜索覆盖与逐次
 | 证据入库与 CPU 诊断 | 验收、来源和预算记录已入库；从固定哈希归档重建确定性诊断 | [验收与复现](runpod/PILOT_ACCEPTANCE.md)、[诊断报告](runpod/evidence/pilot-20261129-diagnostics.md) |
 | 跨卡准备与验证 | 源端准备及 16-study cold/warm 验证层已随 #19 合并；诊断随 #18 合并 | [跨卡实验约定](runpod/CROSS_GPU.md) |
 | 跨卡执行与验收 | RTX 5090 验收通过；288 次尝试全部完成，独立清理及本地凭证重算通过；单次授权关闭 | [跨卡验收记录](runpod/TRANSFER_ACCEPTANCE.md) |
+| RTX 5090 初始化对照 | 两个算子各用六个新种子比较冷启动、源端前三与随机三点，单次授权已关闭 | [结果与搜索覆盖](runpod/INITIALIZATION_RESULTS.md) |
 
 此前 **RTX 4090 源端 pilot** 中，相对 PyTorch，RMSNorm 配对加速比中位数为 **1.270–1.278×**，GEMM 为 **0.889–1.012×**，
 其中 Random seed 0 和 Grid seed 1 退步。216 次尝试均完成，**23 次属于重复配置的独立重测**，
@@ -34,9 +44,10 @@ Pilot 临时 Pod 已删除，并经独立流程确认不存在。GPU 与临时�
 上述费用是估算，非供应商账单。**已完成的单次 pilot 已关闭付费启动入口**，账面余量不会自动开启下一轮；
 旧 smoke 窗口同样保持过期。详见[证据与费用口径](runpod/PILOT_ACCEPTANCE.md)。
 
-本次 RTX 5090 目标实验增量估算 **$0.580383 / 24.95 分钟**；计入旧预留累计
-**$1.380383 / 50.45 分钟**，低于 $10 / 500 分钟上限。目标 Pod 已独立确认不存在。
-任何未来授权的账目至少应携带 **$1.39 / 3,027 秒**预留。本次搜索轨迹分析复用了原始归档，新增 GPU 费用为零。
+[首轮 5090 实验](runpod/TRANSFER_ACCEPTANCE.md)中，GEMM seed 1 热启动延迟比冷启动高 9.41%。
+[CPU 回放](runpod/TRANSFER_ACCEPTANCE.md#search-coverage)显示，GEMM 种子 1 的冷、热启动各尝试 24 次，分别覆盖 22 和 19 个配置。热启动没有测到冷启动种子 1 和网格搜索种子 0 的最优配置。
+[后续对照实验](runpod/INITIALIZATION_RESULTS.md)分别检查了搜索覆盖和独立复测延迟。
+原流程清理失败。恢复流程已删除实例，独立流程确认实例不存在。本轮未获得正式付费验收回执，单次授权已用完。
 
 冻结赢家、新输入 seed、交替顺序、原始样本与统计边界见 [M1 测量协议](runpod/MEASUREMENT.md)。
 
@@ -49,7 +60,7 @@ Pilot 临时 Pod 已删除，并经独立流程确认不存在。GPU 与临时�
 bash runpod/bootstrap.sh smoke --output /workspace/bo-kernel-tuner/results/smoke-01
 ```
 
-默认验证全部 GPU 测试，并完成三个算子的 FP16/BF16 小规模对照、出图和结果打包。
+现有 smoke 套件验证原有 GPU 用例，完成 GEMM、RMSNorm、MoE 的 FP16/BF16 小规模对照、出图和打包。注意力前向使用[独立的四组 Grid 扫描与三方复测](examples/FLASH_ATTN.md#fa1-grid-and-independent-confirmation)。
 `performance`、跨 GPU warm-start 及经过产物校验的 study 级恢复见上述文档。
 
 ## 安装
@@ -80,6 +91,7 @@ bo_kernel_tuner/
 ├── kernels/
 │   ├── __init__.py
 │   ├── gemm.py
+│   ├── flash_attn_fwd.py
 │   ├── rmsnorm.py
 │   └── moe_grouped_gemm.py
 ├── tuner/
@@ -108,7 +120,7 @@ python -m bo_kernel_tuner.run_benchmark --dry-run --kernel gemm
 # CPU 回归；不安装 GPU 依赖也可单独执行：
 python -m pytest -q -m 'not gpu and not compile'
 
-# Triton 离线编译到 sm80/sm86/sm120；不执行 kernel：
+# Triton 离线编译到 sm80/sm86/sm120，注意力额外覆盖 sm89。
 python -m pytest -q bo_kernel_tuner/tests/test_compile.py
 
 # 在 GPU 机器上执行真实数值/计时检查：
@@ -156,6 +168,7 @@ python -m bo_kernel_tuner.run_benchmark \
 |---|---|---:|
 | GEMM | BLOCK_M/N/K、GROUP_M、num_warps、num_stages | 432 |
 | RMSNorm | ROWS_PER_CTA、num_warps | 12 |
+| 因果注意力前向（FP16） | BLOCK_M/N、num_warps、num_stages | 每个形状 54 点，静态检查后剩 30 或 36 点 |
 | MoE grouped GEMM | BLOCK_M/N/K、CTA_MULTIPLIER、num_warps、num_stages | 432 |
 
 三种方法使用**完全相同的 categorical domain**。GridSampler 以 seed 随机排列笛卡尔积，避免词典序偏差；
@@ -172,7 +185,7 @@ TPE 显式启用 `multivariate=True`。`--startup-trials` 是开始拟合前的�
 ### 资源约束
 
 - 自动读取 GPU 名称、UUID、compute capability、SM 数、显存、每 block shared memory 和线程限制。
-- 默认只剪掉明确非法线程配置和 RMSNorm 实现上限。
+- 默认检查线程数、RMSNorm 实现上限和注意力分块约束（N 不能超过 D 或 M）。
 - shared-memory 公式是 pipeline 的**近似值**，不会默认作为硬约束误删合法配置。
   `--heuristic-smem` 显式开启启发式剪枝，需独立做消融实验。
 - 真正的资源可行性由 Triton 编译器和 CUDA launch 判断；成功配置记录编译后的 shared memory、registers 和 spills。
@@ -270,7 +283,8 @@ python -m bo_kernel_tuner.analysis.plot_metrics \
 
 不应预设 TPE 更快。报告失败率、负迁移和无显著收益的 workload；只在完整网格全部测量后，才能讨论该离散空间内的经验最优值。
 
-当前内核未覆盖 FlashAttention、backward、FP8、AMD/Intel、非 contiguous layout、MoE routing/scatter 和 Blackwell 专用 TMA/warp-specialization。
+注意力前向当前只支持连续 FP16 因果自注意力，要求 Q 和 KV 头数相等，D 为 64 或 128。
+当前内核未覆盖 backward、FP8、AMD/Intel、非 contiguous layout、MoE routing/scatter 和 Blackwell 专用 TMA/warp-specialization。
 这里只比较搜索方法找到此实现最佳配置的效率，不宣称超过 cuBLAS 或厂商最优算子。
 
 ## 参考

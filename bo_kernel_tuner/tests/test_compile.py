@@ -44,3 +44,16 @@ def test_offline_compile(kernel, dtype, architecture):
         )
         assert compiled.asm["cubin"]
         assert compiled.metadata.shared >= 0
+
+
+@pytest.mark.compile
+@pytest.mark.parametrize("architecture", [80, 86, 89, 120])
+@pytest.mark.parametrize("head_dim", [64, 128])
+def test_attention_compile(architecture, head_dim):
+    pytest.importorskip("triton")
+    from examples.flash_attn_compile import compile_tile
+
+    for params in grid_configs(search_space("flash_attn_fwd", "smoke")):
+        compiled = compile_tile(architecture, 129, head_dim, params, aligned=False)
+        assert compiled.asm["cubin"]
+        assert compiled.metadata.shared >= 0

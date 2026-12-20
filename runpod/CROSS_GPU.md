@@ -221,3 +221,5 @@ including the GEMM seed 1 gap. Preserve all methods and seeds, equal attempt bud
 and the accepted primary metric. Any later GPU experiment requires a new scoped grant
 with at least $1.39 / 3027 seconds carried forward; neither the remaining balance nor
 the original admission expiry reopens the closed one-off authorization.
+
+The [initialization comparison](INITIALIZATION_STUDY.md) specifies the six new target seeds, three equal-budget arms, and a CPU rehearsal using the accepted 4090 source.
