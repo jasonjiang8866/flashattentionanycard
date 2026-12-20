@@ -1,0 +1,25 @@
+name: RunPod account budget check (read-only)
+on:
+  workflow_dispatch:
+    inputs:
+      compare_legacy:
+        description: Also compare the same key with the retiring GraphQL query
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'jasonjiang8866/flashattentionanycard' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check account fields without logging amounts or creating resources
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          COMPARE_LEGACY: ${{ inputs.compare_legacy }}
+        run: python3 -S -m runpod.budget_probe

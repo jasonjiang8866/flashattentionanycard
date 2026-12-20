@@ -15,6 +15,29 @@
 4090 pilot 同样保持关闭；源端记录见 [PILOT_ACCEPTANCE.md](PILOT_ACCEPTANCE.md)，
 执行协议见 [CROSS_GPU.md](CROSS_GPU.md)。
 
+## 租卡前的账户预算检查
+
+Smoke、pilot、跨卡实验和 MiniMind 共用这一检查。控制器以 `billing:read` 权限
+读取[余额](https://docs.runpod.io/api-reference-v2/billing/get-the-account-balance)和
+[每日账单](https://docs.runpod.io/api-reference-v2/billing/get-aggregated-billing-history)，
+以 `account:read` 权限读取[账户每小时支出](https://docs.runpod.io/api-reference-v2/account/get-account-limits)。
+`spendRate.current` 包含存储费用，数值 0 有效。仅有 `limit`、缺字段、读取失败或账单不一致时拒绝租卡。
+
+余额必须覆盖预留额。月预算仍为 US$500，计算时加总 UTC 当月逐日费用的绝对值、
+按任务和清理时长估算的全账户支出（smoke 按 1 小时）和实验预留额。账单可能延迟，
+所有项目上限仍然生效。
+
+合并后可在 `main` 手动运行[账户检查](../.github/workflows/runpod-budget-check.yml)，
+全程不租卡。GraphQL 仍可用时勾选 `compare_legacy`，流程会用同一密钥比对余额、
+每小时支出和保守月累计额。任一项不相等，对照就会失败。付费运行前应先核实原因。
+
+月累计不一致时，手动检查复用同一份已校验的 REST 账单，只输出布尔值。
+`rest_covers_legacy` 表示 REST 预算计入额是否至少覆盖旧接口合计。另行核对逐日
+绝对值之和、服务端汇总以及当天和已结束日期的差异。逐日差额取绝对值后相加，避免抵消。
+`within_roundoff` 仅标记差额是否在 0.000000001 美元内，不改变通过条件。
+GraphQL 的 `updatedAt` 只用来推断 UTC 日期。时间戳缺失、无效或超出当月范围时，
+保留所有费用，只跳过按日核对。分次读取可能跨越账单更新，单次吻合无法证明所有资源的计费口径都一致。
+
 ## 1. 最快入口：在现有 RunPod GPU Pod 中执行
 
 选择 Linux x86_64、NVIDIA Ampere 或更新 GPU，使用能够打开终端的 RunPod PyTorch 模板。
