@@ -8,4 +8,4 @@ matplotlib==3.10.7
 seaborn==0.13.2
 typer==0.20.0
 rich==14.2.0
-pytest==8.4.2
+pytest==9.0.3

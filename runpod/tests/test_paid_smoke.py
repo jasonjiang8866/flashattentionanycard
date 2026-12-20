@@ -642,6 +642,30 @@ class ControllerTests(unittest.TestCase):
         with patch.object(api, "call", return_value={"pods": []}), self.assertRaises(RuntimeError):
             api.listing("/pods", "pods")
 
+    def test_checkout_with_workload_changes_rejects_stale_image_before_provider_calls(self):
+        # Check the real HEAD, independently of the synthetic lifecycle fixtures.
+        delta = c.git(
+            "diff",
+            "--name-only",
+            SOURCE,
+            "HEAD",
+            "--",
+            "bo_kernel_tuner",
+            "runpod/launch.py",
+            "runpod/configs",
+            "runpod/requirements.txt",
+            "runpod/install.sh",
+            "pyproject.toml",
+        )
+        if not delta:
+            self.assertEqual(c.provenance()["image_source_sha"], SOURCE)
+            return
+        api = Mock()
+        with self.assertRaisesRegex(RuntimeError, "differs from pinned image"):
+            c.preflight(api)
+        api.listing.assert_not_called()
+        api.call.assert_not_called()
+
     def test_provenance_requires_workload_to_match_image(self):
         with patch.object(c, "git", side_effect=["a" * 40, ""]):
             self.assertEqual(c.provenance()["image_source_sha"], SOURCE)

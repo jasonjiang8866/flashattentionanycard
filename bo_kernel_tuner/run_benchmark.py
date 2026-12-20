@@ -2,13 +2,20 @@
 
 import json
 import random
+from collections import Counter
 from pathlib import Path
 from typing import Optional
 
 import typer
 from rich.console import Console
 
-from bo_kernel_tuner.configs.search_spaces import Workload, grid_size, search_space
+from bo_kernel_tuner.configs.search_spaces import (
+    Workload,
+    attention_prune_reason,
+    grid_configs,
+    grid_size,
+    search_space,
+)
 from bo_kernel_tuner.tuner.engine import run_search
 from bo_kernel_tuner.tuner.hardware import Hardware, prune_reason
 from bo_kernel_tuner.tuner.transfer import load_warm_start
@@ -31,6 +38,13 @@ def main(
     expert_tokens: str = "64,128,256,512",
     epsilon: float = 1e-6,
     data_seed: int = 17,
+    model_batch: int = 1,
+    q_heads: int = 8,
+    kv_heads: int = 8,
+    seq_len: int = 2048,
+    head_dim: int = 64,
+    layout: str = "BHSD_contiguous",
+    causal: bool = True,
     seeds: str = "0,1,2,3,4",
     trials: int = 100,
     profile: str = "full",
@@ -42,7 +56,9 @@ def main(
     top_k: int = 5,
     warmup: int = 20,
     repeats: int = 30,
-    batch: int = 32,
+    batch: int = typer.Option(
+        32, help="Kernel calls per CUDA Graph replay, independent of --model-batch."
+    ),
     validation_seeds: int = 2,
     heuristic_smem: bool = False,
     dry_run: bool = False,
@@ -63,6 +79,13 @@ def main(
             tuple(int(x) for x in expert_tokens.split(",")),
             epsilon,
             data_seed,
+            model_batch=model_batch,
+            q_heads=q_heads,
+            kv_heads=kv_heads,
+            seq_len=seq_len,
+            head_dim=head_dim,
+            layout=layout,
+            causal=causal,
         )
         space = search_space(kernel, profile)
         measure = Measurement(warmup, repeats, batch, validation_seeds)
@@ -88,6 +111,11 @@ def main(
                 "run_order": plan,
             }
         )
+        if kernel == "flash_attn_fwd":
+            inventory = Counter(
+                attention_prune_reason(p, w.head_dim) or "attempt" for p in grid_configs(space)
+            )
+            console.print({"static_grid": dict(inventory), "calls_per_replay": measure.batch})
         if dry_run:
             return
         hardware = Hardware.detect(device)
@@ -99,7 +127,7 @@ def main(
                 space,
                 top_k,
                 hardware,
-                lambda p: prune_reason(hardware, kernel, p, n, heuristic_smem),
+                lambda p: prune_reason(hardware, kernel, p, w.resource_columns, heuristic_smem),
             )
         if output.exists() and any(output.iterdir()):
             raise ValueError("Use a new output directory to avoid overwriting or mixing runs")

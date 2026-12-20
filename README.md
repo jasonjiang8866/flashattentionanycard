@@ -3,8 +3,11 @@
 **English** | [Simplified Chinese](README.zh-CN.md)
 
 A hardware-aware GPU kernel tuning and cross-architecture transfer experiment framework built on **Optuna multivariate TPE + Triton**.
-Hosted in the `flashattentionanycard` repository, the project currently implements GEMM, Fused RMSNorm, and MoE grouped GEMM.
+The standalone tuner supports GEMM, Fused RMSNorm, MoE grouped GEMM and an experimental
+[FlashAttention-2 style causal forward kernel](examples/FLASH_ATTN.md).
 It targets Linux + NVIDIA CUDA with compute capability 8.0 or newer, including Ampere and Blackwell.
+
+[W1 interactive report · FA2 offline compilation](https://jasonjiang8866.github.io/peft-fine-tuning-recipes-classification/MiniMind-FA2-W1.html#fa2) · [Offline HTML](examples/MiniMind-FA2-W1.html)
 
 ## Project progress
 
@@ -29,7 +32,12 @@ Graph replay uses fixed inputs and excludes capture. Neither run measured decode
 
 ### Kernel tuning and cross-GPU transfer
 
-On **2026-12-13 (SGT)** the [RTX 5090 initialization comparison](runpod/INITIALIZATION_RESULTS.md)
+**2026-12-15 · [CPU replay of all 648 proposals](runpod/INITIALIZATION_REPLAY.md).**
+There were 137 repeat evaluations. Using only the first measurement of each configuration
+changed the winner in 3 of 36 recorded searches. The replay compares three ways to replace
+the first repeat without predicting unseen GPU timings.
+
+**2026-12-13 (SGT)**. The [RTX 5090 initialization comparison](runpod/INITIALIZATION_RESULTS.md)
 completed 25 GPU tests, 36 searches, **648 attempts** and **216 paired confirmations**.
 Across seeds 2–7, the three best RTX 4090 configurations gave median latency changes of
 **-0.382% for GEMM** and **+0.040% for RMSNorm** relative to three random legal configurations.
@@ -78,7 +86,7 @@ After checking out `main` in a RunPod GPU Pod, run:
 bash runpod/bootstrap.sh smoke --output /workspace/bo-kernel-tuner/results/smoke-01
 ```
 
-By default, this runs all GPU tests, small FP16/BF16 comparisons for all three kernels, plot generation, and result packaging.
+The existing smoke suite checks the legacy GPU tests and runs small FP16/BF16 comparisons for GEMM, RMSNorm and MoE, then generates plots and packages results. Attention uses a [separate four-shape grid and three-way confirmation](examples/FLASH_ATTN.md#fa1-grid-and-independent-confirmation).
 See the linked documentation for `performance`, cross-GPU warm-start, and study-level recovery with artifact validation.
 
 ## Installation
@@ -109,6 +117,7 @@ bo_kernel_tuner/
 ├── kernels/
 │   ├── __init__.py
 │   ├── gemm.py
+│   ├── flash_attn_fwd.py
 │   ├── rmsnorm.py
 │   └── moe_grouped_gemm.py
 ├── tuner/
@@ -137,7 +146,7 @@ python -m bo_kernel_tuner.run_benchmark --dry-run --kernel gemm
 # CPU regression tests; these can also run without installing GPU dependencies:
 python -m pytest -q -m 'not gpu and not compile'
 
-# Compile Triton offline for sm80/sm86/sm120 without executing kernels:
+# Compile Triton offline for sm80/sm86/sm120 (also sm89 for attention) without executing kernels:
 python -m pytest -q bo_kernel_tuner/tests/test_compile.py
 
 # Run real numerical and timing checks on a GPU machine:
@@ -185,6 +194,7 @@ Other concurrent GPU work still interferes with measurements, so use an exclusiv
 |---|---|---:|
 | GEMM | BLOCK_M/N/K, GROUP_M, num_warps, num_stages | 432 |
 | RMSNorm | ROWS_PER_CTA, num_warps | 12 |
+| Causal attention forward (FP16) | BLOCK_M/N, num_warps, num_stages | 54 per shape, 30 or 36 after static checks |
 | MoE grouped GEMM | BLOCK_M/N/K, CTA_MULTIPLIER, num_warps, num_stages | 432 |
 
 All three methods use **exactly the same categorical domains**. GridSampler shuffles the Cartesian product using the seed to avoid lexicographic bias.
@@ -201,7 +211,7 @@ This is not a cross-device surrogate model that takes architecture features as i
 ### Resource constraints
 
 - Automatically reads the GPU name, UUID, compute capability, SM count, VRAM, per-block shared memory, and thread limits.
-- By default, prunes only clearly illegal thread configurations and configurations exceeding the RMSNorm implementation's limits.
+- Default pruning checks thread limits, RMSNorm implementation limits and attention tiles (N must not exceed either D or M).
 - The shared-memory formula is a **pipeline approximation** and is not a hard constraint by default, avoiding accidental removal of legal configurations.
   `--heuristic-smem` explicitly enables heuristic pruning, which requires a separate ablation study.
 - Actual resource feasibility is determined by the Triton compiler and CUDA launch; successful configurations record compiled shared memory, registers, and spills.
@@ -299,7 +309,8 @@ reporting the search best and confirmation values on new inputs separately. Repl
 
 Do not assume TPE is faster. Report failure rates, negative transfer, and workloads with no significant benefit; only after measuring the complete grid can you discuss the empirical optimum within that discrete space.
 
-Current kernels do not cover FlashAttention, backward, FP8, AMD/Intel, noncontiguous layouts, MoE routing/scatter, or Blackwell-specific TMA/warp-specialization.
+Attention currently requires contiguous FP16 causal self-attention with equal head counts and D=64 or 128.
+Current kernels do not cover backward, FP8, AMD/Intel, noncontiguous layouts, MoE routing/scatter, or Blackwell-specific TMA/warp-specialization.
 The project compares how efficiently search methods find the best configuration of these implementations; it does not claim to outperform cuBLAS or vendor-optimized kernels.
 
 ## References

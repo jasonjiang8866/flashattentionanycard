@@ -252,10 +252,11 @@ def run_search(
             key = json.dumps(params, sort_keys=True)
             trial.set_user_attr("duplicate", key in seen)
             seen.add(key)
+            columns = workload.resource_columns
             trial.set_user_attr(
-                "resource_estimate", resource_estimate(workload.kernel, params, workload.n)
+                "resource_estimate", resource_estimate(workload.kernel, params, columns)
             )
-            reason = prune_reason(hardware, workload.kernel, params, workload.n, heuristic_smem)
+            reason = prune_reason(hardware, workload.kernel, params, columns, heuristic_smem)
             if reason:
                 trial.set_user_attr("prune_reason", reason)
                 raise optuna.TrialPruned(reason)

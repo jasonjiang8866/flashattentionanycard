@@ -2,6 +2,8 @@
 
 from dataclasses import asdict, dataclass
 
+from bo_kernel_tuner.configs.search_spaces import attention_prune_reason
+
 
 @dataclass(frozen=True)
 class Hardware:
@@ -43,6 +45,16 @@ class Hardware:
 
 
 def resource_estimate(kernel, params, columns=0):
+    if kernel == "flash_attn_fwd":
+        # Logical footprint of one Q tile and staged K/V pairs. Actual compiler
+        # placement and reuse vary: this is only used for opt-in heuristic pruning.
+        if columns not in (64, 128):
+            raise ValueError("Attention resource estimates require head_dim 64 or 128")
+        m, n = params["BLOCK_M"], params["BLOCK_N"]
+        return {
+            "shared_bytes_estimate": 2 * columns * (m + 2 * n * params["num_stages"]),
+            "accumulator_bytes": 4 * m * (columns + 2),
+        }
     if kernel == "rmsnorm":
         block = 1 << (columns - 1).bit_length()
         return {"logical_elements": block * params["ROWS_PER_CTA"], "shared_bytes_estimate": 0}
@@ -62,6 +74,10 @@ def prune_reason(hardware, kernel, params, columns=0, heuristic_smem=False):
         or warps * hardware.warp_size > hardware.max_threads_per_block
     ):
         return "illegal_threads_per_block"
+    if kernel == "flash_attn_fwd":
+        reason = attention_prune_reason(params, columns)
+        if reason:
+            return reason
     # An implementation limit, not a claimed hardware register/occupancy bound.
     if kernel == "rmsnorm" and (1 << (columns - 1).bit_length()) * params["ROWS_PER_CTA"] > 65536:
         return "rmsnorm_implementation_limit"

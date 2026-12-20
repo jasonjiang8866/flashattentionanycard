@@ -15,6 +15,7 @@ from bo_kernel_tuner.configs.search_spaces import Workload
 
 MEASUREMENT_PROTOCOL = "cuda_graph_v2;side_stream_warmup;hot_reused_buffers"
 BASELINES = {
+    "flash_attn_fwd": "torch.sdpa_flash_causal",
     "gemm": "torch.mm_out",
     "rmsnorm": "torch.nn.functional.rms_norm",
     "moe_grouped_gemm": "torch.mm_out_per_nonempty_expert",
@@ -42,6 +43,33 @@ class Measurement:
             raise ValueError("Require warmup >= 1, repeats >= 3, batch/seeds >= 1")
 
 
+def causal_reference(q, k, v):
+    """Explicit FP32 reference, independent of SDPA. Bound temporary score storage."""
+    import torch
+
+    length, dim = q.shape[-2:]
+    result = torch.empty_like(q, dtype=torch.float32)
+    keys, values = k.float().transpose(-2, -1), v.float()
+    positions = torch.arange(length, device=q.device)
+    for start in range(0, length, 256):
+        block = slice(start, start + 256)
+        scores = (q[..., block, :].float() @ keys) * (dim**-0.5)
+        scores.masked_fill_(positions > positions[block, None], -float("inf"))
+        result[..., block, :] = scores.softmax(-1) @ values
+    return result
+
+
+def flash_baseline(q, k, v):
+    """Fail on an unavailable Flash backend instead of measuring a fallback."""
+    from torch.nn.attention import SDPBackend, sdpa_kernel
+    from torch.nn.functional import scaled_dot_product_attention
+
+    if not q.is_cuda:
+        raise ValueError("Flash SDPA baseline requires CUDA")
+    with sdpa_kernel(SDPBackend.FLASH_ATTENTION):
+        return scaled_dot_product_attention(q, k, v, is_causal=True, dropout_p=0.0)
+
+
 def prepare(workload, device, seed, sm_count, implementation="triton"):
     import torch
 
@@ -58,7 +86,19 @@ def prepare(workload, device, seed, sm_count, implementation="triton"):
     def rand(*shape):
         return torch.randn(shape, device=device, dtype=dtype, generator=generator)
 
-    if w.kernel == "gemm":
+    if w.kernel == "flash_attn_fwd":
+        shape = (w.model_batch, w.q_heads, w.seq_len, w.head_dim)
+        q, k, v = (rand(*shape) for _ in range(3))
+        ref = causal_reference(q, k, v)
+        if baseline:
+            out = None
+            call = lambda p: flash_baseline(q, k, v)
+        else:
+            from bo_kernel_tuner.kernels import flash_attn_fwd
+
+            out = torch.empty_like(q)
+            call = lambda p: flash_attn_fwd.launch(q, k, v, out, p)
+    elif w.kernel == "gemm":
         a, b = rand(w.m, w.k), rand(w.k, w.n)
         out = torch.empty((w.m, w.n), device=device, dtype=dtype)
         ref = a.float() @ b.float()
@@ -231,7 +271,15 @@ def main():
     source, destination = map(Path, sys.argv[1:3])
     try:
         spec = json.loads(source.read_text())
-        result = evaluate_confirmation(spec) if spec.get("order") is not None else evaluate(spec)
+        # FA1 uses one of six ABC permutations. Existing pairs use a list of names.
+        if isinstance(spec.get("order"), str):
+            from bo_kernel_tuner.tuner.attention import evaluate_triplet
+
+            result = evaluate_triplet(spec)
+        elif spec.get("order") is not None:
+            result = evaluate_confirmation(spec)
+        else:
+            result = evaluate(spec)
         result["status"] = "ok"
     except Exception as exc:
         import traceback
