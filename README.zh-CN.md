@@ -45,6 +45,7 @@ Pilot 临时 Pod 已删除，并经独立流程确认不存在。GPU 与临时�
 旧 smoke 窗口同样保持过期。详见[证据与费用口径](runpod/PILOT_ACCEPTANCE.md)。
 
 [首轮 5090 实验](runpod/TRANSFER_ACCEPTANCE.md)中，GEMM seed 1 热启动延迟比冷启动高 9.41%。
+[CPU 回放](runpod/TRANSFER_ACCEPTANCE.md#search-coverage)显示，GEMM 种子 1 的冷、热启动各尝试 24 次，分别覆盖 22 和 19 个配置。热启动没有测到冷启动种子 1 和网格搜索种子 0 的最优配置。
 [后续对照实验](runpod/INITIALIZATION_RESULTS.md)分别检查了搜索覆盖和独立复测延迟。
 原流程清理失败。恢复流程已删除实例，独立流程确认实例不存在。本轮未获得正式付费验收回执，单次授权已用完。
 

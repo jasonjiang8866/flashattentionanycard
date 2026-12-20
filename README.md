@@ -51,6 +51,7 @@ pilot allowance. These are estimates, not provider invoices. The accepted one-of
 The old smoke window also remains expired. See [records and budget accounting](runpod/PILOT_ACCEPTANCE.md).
 
 In the [first RTX 5090 pilot](runpod/TRANSFER_ACCEPTANCE.md), warm GEMM seed 1 was 9.41% slower than cold TPE.
+In the [CPU replay](runpod/TRANSFER_ACCEPTANCE.md#search-coverage), 24 warm attempts covered 19 distinct configurations and 24 cold attempts covered 22. Warm missed the cold seed 1 and grid seed 0 winners.
 The [follow-up](runpod/INITIALIZATION_RESULTS.md) checks both coverage and independently confirmed latency.
 The original cleanup failed. A recovery job removed the Pod and an independent observer verified absence.
 Formal paid acceptance was withheld. This run consumed its one-off approval.
