@@ -126,8 +126,16 @@ Other over-limit tiles stay in the inventory and the search budget stays unchang
 
 The workflow retains `fa1-offline.json` in the `fa1-offline-<SHA>` validation artifact or the
 `runpod-publication-<SHA>` publication artifact. The file includes the plan, executed test IDs,
-per-shape counts, cubin hashes and shared bytes. For PR builds the SHA identifies the tested merge commit.
-To reproduce with an image built from a reviewed checkout, set `IMAGE` and run from that checkout.
+per-shape counts, shared bytes and two hashes per compiled tile. For PR builds the SHA identifies the tested merge commit.
+
+- `cubin_sha256` covers the complete file, including debug paths and file timestamps.
+- `text_sha256` covers only the executable `.text._flash_attn_fwd` section. Compare this together with
+  the shape, parameters and shared bytes across builds. Equal instruction bytes alone cannot establish
+  equal runtime behavior. Keep compiler options unchanged when comparing results.
+
+For a local comparison, install the pinned `pyelftools` from [the image requirements](../runpod/requirements.txt)
+and add `--hash-instructions` to the sm89 command above. To run the full check, set `IMAGE` to an image built
+from a reviewed checkout and run from that checkout.
 
 ```bash
 docker run --rm --network none --entrypoint /opt/venv/bin/python "$IMAGE" \

@@ -65,7 +65,10 @@ def inventory():
             )
             if not reason:
                 row.update(
-                    shared_bytes=image.SHARED_LIMIT, over_shared_limit=False, cubin_sha256="1" * 64
+                    shared_bytes=image.SHARED_LIMIT,
+                    over_shared_limit=False,
+                    cubin_sha256="1" * 64,
+                    text_sha256="2" * 64,
                 )
             rows.append(row)
     return plan, rows
@@ -91,6 +94,7 @@ def test_fixed_control_must_fit_but_other_overages_stay_visible(inventory):
         {"arch": 80},
         {"pointer_alignment": 1},
         {"cubin_sha256": ""},
+        {"text_sha256": "missing"},
         {"shared_bytes": -1},
         {"over_shared_limit": True},
         {"seq_len": 512},

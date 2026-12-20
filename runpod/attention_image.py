@@ -92,6 +92,7 @@ def check_inventory(plan, rows):
                 or shared < 0
                 or row["over_shared_limit"] is not (shared > SHARED_LIMIT)
                 or not re.fullmatch("[0-9a-f]{64}", row["cubin_sha256"])
+                or not re.fullmatch("[0-9a-f]{64}", row.get("text_sha256", ""))
             ):
                 raise ValueError("Invalid cubin or shared memory evidence")
             compiled += 1
@@ -122,7 +123,13 @@ def main():
     plan = json.loads(run_module("-S", "-m", "runpod.attention", "--dry-run"))
     tests = run_interpreter()
     raw = run_module(
-        "-m", "examples.flash_attn_compile", "--arch", "89", "--shared-limit", str(SHARED_LIMIT)
+        "-m",
+        "examples.flash_attn_compile",
+        "--arch",
+        "89",
+        "--shared-limit",
+        str(SHARED_LIMIT),
+        "--hash-instructions",
     )
     rows = [json.loads(line) for line in raw.splitlines()]
     summary = check_inventory(plan, rows)

@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import io
 import json
 
 from bo_kernel_tuner.configs.search_spaces import attention_prune_reason, grid_configs, search_space
@@ -25,12 +26,27 @@ def compile_tile(arch, length, dim, params, *, aligned):
     return triton.compile(source, target=GPUTarget("cuda", arch, 32), options=options)
 
 
+def instruction_digest(cubin):
+    """Hash the actual entry point without directory names or timestamps in DWARF."""
+    from elftools.elf.elffile import ELFFile
+
+    section = ELFFile(io.BytesIO(cubin)).get_section_by_name(".text._flash_attn_fwd")
+    if section is None or not section.data_size:
+        raise ValueError("Missing attention instruction section")
+    return hashlib.sha256(section.data()).hexdigest()
+
+
 def main():
     import triton
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--arch", type=int, choices=[80, 86, 89, 120], required=True)
     parser.add_argument("--shared-limit", type=int, help="Optional device limit in bytes per block")
+    parser.add_argument(
+        "--hash-instructions",
+        action="store_true",
+        help="Also hash the kernel's executable section (requires pyelftools)",
+    )
     args = parser.parse_args()
     if args.shared_limit is not None and args.shared_limit < 1:
         parser.error("shared-limit must be positive")
@@ -62,6 +78,8 @@ def main():
                         shared_bytes=shared,
                         cubin_sha256=hashlib.sha256(cubin).hexdigest(),
                     )
+                    if args.hash_instructions:
+                        row["text_sha256"] = instruction_digest(cubin)
                     if args.shared_limit is not None:
                         row["over_shared_limit"] = shared > args.shared_limit
                 except Exception as exc:
