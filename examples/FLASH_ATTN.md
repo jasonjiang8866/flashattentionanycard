@@ -9,6 +9,8 @@ CUDA correctness, performance and the comparison with PyTorch Flash SDPA are sti
 最后一个块只加载有效行列。以下命令可以在没有显卡的 Linux 环境使用，最后一节的 GPU 测试除外。
 编译清单记录每个配置的去向，耗时和排名要等真卡验证后再报告。
 
+[Inspect all 216 configurations in the W1 report](https://jasonjiang8866.github.io/peft-fine-tuning-recipes-classification/MiniMind-FA2-W1.html#fa2) · [Offline copy](MiniMind-FA2-W1.html)
+
 ## Contract
 
 - [Kernel](../bo_kernel_tuner/kernels/flash_attn_fwd.py) inputs and output are contiguous FP16 tensors in batch, heads, sequence, feature order. Q, K and V have the same shape. Output storage must be separate. The only supported operation is causal self-attention with scale 1/√D, zero dropout and D of 64 or 128.

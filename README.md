@@ -9,6 +9,8 @@ It targets Linux + NVIDIA CUDA with compute capability 8.0 or newer, including A
 
 [MiniMind-3 64M Dense prefill example and results](examples/MINIMIND.md)
 
+[W1 interactive report · FA2 offline compilation](https://jasonjiang8866.github.io/peft-fine-tuning-recipes-classification/MiniMind-FA2-W1.html#fa2) · [Offline HTML](examples/MiniMind-FA2-W1.html)
+
 ## Project progress
 
 Updated **2026-12-13 (SGT)**. The [RTX 5090 initialization comparison](runpod/INITIALIZATION_RESULTS.md)

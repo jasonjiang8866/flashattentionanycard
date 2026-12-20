@@ -9,6 +9,8 @@
 
 [MiniMind-3 64M Dense 整模型 prefill 案例与结果](examples/MINIMIND.md)
 
+[W1 交互报告 · FA2 离线编译清单](https://jasonjiang8866.github.io/peft-fine-tuning-recipes-classification/MiniMind-FA2-W1.html#fa2) · [离线 HTML](examples/MiniMind-FA2-W1.html)
+
 ## 项目进度
 
 更新于 **2026-12-13（新加坡时间）**。[RTX 5090 初始化对照实验](runpod/INITIALIZATION_RESULTS.md)已完成实机测量和原始数据复核。
