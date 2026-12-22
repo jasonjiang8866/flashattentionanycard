@@ -29,6 +29,12 @@ CUDA Graph 使用固定输入，计时不含图捕获。两次实验均未测量
 
 [复现步骤](examples/MINIMIND.md#reproduce) · [20 份 trace 的计数核对](examples/MINIMIND.md#trace-counts)
 
+### RTX 4090 推理挑战 · 实验计划
+
+固定模型质量和延迟要求，单张 RTX 4090 的达标输出吞吐能否达到本轮调优后原生 vLLM 的 **3.57 倍**？
+[查看 Qwen3-8B 实验计划](examples/INFERENCE_SPEEDRUN.md) · [拟定参数](examples/inference-speedrun-4090-v1.json)。
+目前没有实测成绩。
+
 ### 算子调优与跨卡迁移
 
 **2026-12-15 · [CPU 完整回放 648 次提案](runpod/INITIALIZATION_REPLAY.md)**。

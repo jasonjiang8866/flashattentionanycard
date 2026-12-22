@@ -30,6 +30,13 @@ Graph replay uses fixed inputs and excludes capture. Neither run measured decode
 
 [Reproduce the comparison](examples/MINIMIND.md#reproduce) · [Counts from all 20 traces](examples/MINIMIND.md#trace-counts)
 
+### RTX 4090 inference speedrun · proposed
+
+Can one RTX 4090 serve **3.57×** as many output tokens per second as a tuned stock
+vLLM baseline while meeting the same latency and quality requirements?
+[Read the Qwen3-8B experiment plan](examples/INFERENCE_SPEEDRUN.md) · [Proposed parameters](examples/inference-speedrun-4090-v1.json).
+No serving result has been measured.
+
 ### Kernel tuning and cross-GPU transfer
 
 **2026-12-15 · [CPU replay of all 648 proposals](runpod/INITIALIZATION_REPLAY.md).**
