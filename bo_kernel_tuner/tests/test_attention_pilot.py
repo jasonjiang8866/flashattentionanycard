@@ -1,6 +1,7 @@
 """CPU-only FA1 protocol tests. Fabricated workers never produce GPU evidence."""
 
 import json
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -17,7 +18,8 @@ from bo_kernel_tuner.tuner import attention as fa
 from bo_kernel_tuner.tuner import engine, worker
 from bo_kernel_tuner.tuner.hardware import Hardware
 from runpod import attention as pilot
-from runpod import launch
+from runpod import launch, paid_attention, paid_smoke, provider
+from runpod.paid_policy import ATTENTION
 
 
 def test_grid_dry_run_without_dependencies():
@@ -100,9 +102,16 @@ def timing(ms, impl="triton"):
 
 
 @pytest.fixture
-def attached(monkeypatch, test_xml):
+def attached(monkeypatch, test_xml, request):
+    cuda_device = getattr(request, "param", 1)
     hw = Hardware(
-        "NVIDIA GeForce RTX 4090", (8, 9), 128, 24 * 1024**3, 101376, uuid="synthetic", device=1
+        "NVIDIA GeForce RTX 4090",
+        (8, 9),
+        128,
+        24 * 1024**3,
+        101376,
+        uuid="synthetic",
+        device=cuda_device,
     )
     monkeypatch.setattr(launch, "gpu_preflight", lambda device: hw)
     monkeypatch.setattr(Hardware, "detect", lambda device: hw)
@@ -112,7 +121,7 @@ def attached(monkeypatch, test_xml):
 
     def fake_tests(command, log, env):
         assert command[-2] == pilot.GPU_TEST
-        assert env["BO_TEST_CUDA_DEVICE"] == "1" and env["BO_TEST_CUDA_UUID"] == hw.uuid
+        assert env["BO_TEST_CUDA_DEVICE"] == str(hw.device) and env["BO_TEST_CUDA_UUID"] == hw.uuid
         Path(command[-1].split("=", 1)[1]).write_bytes(test_xml)
 
     monkeypatch.setattr(launch, "run_logged", fake_tests)
@@ -122,7 +131,7 @@ def attached(monkeypatch, test_xml):
 WINNER = dict(fa.FIXED, BLOCK_N=32)
 
 
-def test_full_grid_archive_and_replay(tmp_path, monkeypatch, attached):
+def synthetic_grid(folder, monkeypatch, attached):
     calls = Counter()
 
     def measure(spec):
@@ -162,9 +171,14 @@ def test_full_grid_archive_and_replay(tmp_path, monkeypatch, attached):
         return dict(fa.evaluate_triplet(spec), status="ok")
 
     monkeypatch.setattr(engine, "isolated_evaluate", fake_worker)
-    folder = tmp_path / "synthetic"
-    summary = pilot.execute(folder, 1)
+    summary = pilot.execute(folder, attached.device)
     assert calls == dict(candidates=132, triplets=24, arms=72)
+    return summary
+
+
+def test_full_grid_archive_and_replay(tmp_path, monkeypatch, attached):
+    folder = tmp_path / "synthetic"
+    summary = synthetic_grid(folder, monkeypatch, attached)
     assert summary["repeat_primary"] and len(summary["cases"]) == 4
     for case in summary["cases"].values():
         assert case["winner"] == WINNER and case["counts"]["FAIL"] in (15, 18)
@@ -302,3 +316,129 @@ def test_worker_refuses_search_data_or_changed_measurement():
     )
     with pytest.raises(ValueError):
         fa.evaluate_triplet(cfg)
+
+
+@pytest.mark.parametrize("attached", [0], indirect=True)
+def test_paid_attention_replay_and_cleanup(tmp_path, monkeypatch, attached):
+    # Exercise the real archive, public projection, replay and both receipt checks.
+    run = "123"
+    folder = tmp_path / ("faac-attention-" + run)
+    summary = synthetic_grid(folder, monkeypatch, attached)
+    head = pilot.read(folder / "manifest.json")["source_revision"]
+    original = tmp_path / "original"
+    original.mkdir()
+    observer = tmp_path / "observer"
+    observer.mkdir()
+    archive = original / "attention.tar.gz"
+    shutil.move(folder.with_suffix(".tar.gz"), archive)
+    monkeypatch.setattr(paid_smoke, "OUT", original)
+    monkeypatch.setattr(paid_smoke, "git", lambda *args: head)
+    started = ATTENTION.expires - 8000
+    monkeypatch.setattr(paid_attention.time, "time", lambda: started + 500)
+    cost = paid_smoke.quote(0.69, suite="attention")
+    config = launch.sha256(paid_attention.CONFIG)
+    name = ATTENTION.authorization + "-" + run
+    evidence = dict(
+        controller_sha=head,
+        config_sha256=config,
+        image_source_sha=head,
+        publication_run_id="45",
+        image=paid_attention.IMAGE + "@sha256:" + "a" * 64,
+        worker_sha256=launch.sha256(paid_attention.WORKER),
+        gpu=paid_attention.TARGET,
+        regions=["test"],
+        plan=fa.plan(),
+        status="preflight_passed",
+        cost=cost,
+        budget={"comparison_passed": True},
+    )
+    state = dict(
+        run_id=run,
+        name=name,
+        started_epoch=started,
+        deadline_epoch=started + cost["work_seconds"],
+        cost=cost,
+        controller_sha=head,
+        config_sha256=config,
+        pod_id="private-pod",
+    )
+    result = dict(
+        status="accepted",
+        source_sha=head,
+        controller_sha=head,
+        run_id=run,
+        config_sha256=config,
+        archive=dict(size=archive.stat().st_size, sha256=launch.sha256(archive)),
+    )
+    paid_smoke.save(
+        "allocation.json",
+        dict(
+            id=state["pod_id"],
+            observed_hourly_usd=0.69,
+            data_center="test",
+            gpu=paid_attention.TARGET,
+        ),
+    )
+    paid_smoke.save("preflight.json", evidence)
+    with pytest.raises(ValueError, match="worker"):
+        paid_attention.verify_download(evidence, dict(result, run_id="124"), state=state)
+    paid_attention.verify_download(evidence, result, state=state)
+    pending = pilot.read(original / "acceptance.json")
+    assert pending["status"] == "cleanup_pending" and pending["summary"] == summary
+    public = original / "measurements.json"
+    assert not any(
+        s in public.read_text() for s in ("synthetic", "private-pod", "uuid", "hostname")
+    )
+    assert paid_attention.replay(pilot.read(public)) == summary
+    base = dict(
+        name=name,
+        origin_run_id=run,
+        origin_run_attempt="1",
+        observer_run_id=run,
+        observer_run_attempt="1",
+        status="verified_absent",
+        checked_epoch=started + 600,
+        consecutive_absent_checks=8,
+        creation_confirmed=True,
+    )
+    paid_smoke.save("cleanup.json", base)
+    monkeypatch.setattr(paid_smoke, "OUT", observer)
+    monkeypatch.setattr(paid_attention.time, "time", lambda: started + 4000)
+    for key, value in dict(
+        ORIGIN_RUN_ID=run,
+        ORIGIN_HEAD_SHA=head,
+        ORIGIN_CONCLUSION="success",
+        GITHUB_RUN_ID="987",
+        GITHUB_RUN_ATTEMPT="1",
+        GITHUB_REPOSITORY=provider.REPOSITORY,
+    ).items():
+        monkeypatch.setenv(key, value)
+    independent = dict(
+        base, checked_epoch=started + 800, observer_run_id="987", creation_confirmed=False
+    )
+    accepted = observer / "attention-acceptance.json"
+    paid_smoke.save("cleanup.json", independent)
+    paid_attention.finalize(original)
+    assert pilot.read(accepted)["summary"] == summary
+    assert pilot.read(accepted)["elapsed_billing_bound_s"] == 800
+    for change in (
+        dict(observer_run_id=run),
+        dict(checked_epoch=started + 599),
+        dict(checked_epoch=started + 3601),
+        dict(consecutive_absent_checks=7),
+        dict(status="unknown"),
+        dict(origin_run_attempt="2"),
+    ):
+        paid_smoke.save("cleanup.json", dict(independent, **change))
+        with pytest.raises(ValueError):
+            paid_attention.finalize(original)
+        assert not accepted.exists()
+    paid_smoke.save("cleanup.json", independent)
+    data = pilot.read(public)
+    data["cases"]["s2048_d64"]["triplets"][0]["arms"]["B"]["timing"]["samples_ms"][2] = 42.0
+    with pytest.raises(ValueError, match="measurement"):
+        paid_attention.replay(data)
+    public.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="measurements"):
+        paid_attention.finalize(original)
+    assert not accepted.exists()

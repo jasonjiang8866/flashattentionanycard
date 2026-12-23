@@ -150,6 +150,38 @@ docker run --rm --network none --entrypoint /opt/venv/bin/python "$IMAGE" \
 The historical paid image predates attention. Its controller still rejects the changed workload.
 A new reviewed image digest, provisioning checks and independent cleanup are separate from this attached-device runner.
 
+### Single 4090 validation
+
+1. Inspect the offline plan with `python -S -m runpod.paid_smoke plan --suite attention`.
+   The price in this command is hypothetical. Only the live preflight reads capacity and rates.
+2. Publish the reviewed main SHA using [image validation](../.github/workflows/runpod.yml).
+   Give the [manual FA1 workflow](../.github/workflows/runpod-gpu-attention.yml) that same
+   `expected_sha` and the successful `publication_run_id`. Leave `confirm_paid_fa1` off.
+   The preflight verifies the GHCR digest and revision, interpreter identities and sm89 instruction
+   hashes against PR #43. It checks ownership, Secure Cloud availability, CUDA 12.8, pricing,
+   monthly headroom and agreement of the two account reads. Investigate any discrepancy before launch.
+3. Only with separate approval for one run, repeat the dispatch with confirmation enabled.
+   Admission rechecks the current main SHA, price and budget. A durable marker precedes the
+   single create request. Do not retry an ambiguous request. A failed attempt can consume the marker.
+   The controller allows one 4090 at up to US$0.90/h and 40 GB of temporary disk without volumes.
+   The US$1 and 60-minute limits include up to 50 minutes for startup, work and transfer
+   (150 seconds reserved for transfer) plus 10 minutes for cleanup. These are controller
+   estimates. A provider outage or delayed deletion can overrun them.
+4. Require both a successful original run and [independent acceptance](../.github/workflows/runpod-attention-cleanup.yml).
+   Each observer checks for absence eight times. The second runner reconciles the exact owned Pod
+   before reading artifacts, including after a failed or cancelled attempt. A cleanup receipt alone
+   cannot certify timings. Only `attention-acceptance.json` with `status=accepted` qualifies.
+
+The controller verifies the raw archive on the ephemeral runner. Public artifacts retain the archive
+hash, CUDA case names, all grid outcomes, timing samples, normalized Flash dispatch evidence and both
+cleanup receipts. Device UUIDs, Pod IDs, raw profiles, exception strings, environment dumps, SQLite
+and the full archive stay off public Actions artifacts. For CPU replay on the originating checkout
+with Optuna installed, run the following in the repository root after placing `measurements.json` there.
+
+```bash
+python -c 'from pathlib import Path; from runpod import attention, paid_attention; print(paid_attention.replay(attention.read(Path("measurements.json"))))'
+```
+
 ### 中文速览
 
 在仓库根目录运行 `python -S -m runpod.attention --dry-run` 即可查看 4 个形状、216 个配置和 24 组三方复测。

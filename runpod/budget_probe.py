@@ -47,6 +47,31 @@ def _utc_date(value):
     return stamp.astimezone(timezone.utc).date()
 
 
+def _component_flags(records, previous):
+    """Compare each UTC bucket with narrower REST cost groups without logging costs."""
+    fields = ("podGpuAmount", "podCpuAmount", "podDiskAmount")
+    try:
+        by_day = {
+            _utc_date(row["startTime"]): [amount(row[key], signed=True) for key in fields]
+            for row in records
+        }
+    except (KeyError, TypeError, ValueError, ArithmeticError):
+        return {"pod_components_readable": False}
+
+    def matches(width):
+        days = previous.keys() | by_day.keys()
+        error = sum(
+            abs(previous.get(day, 0) - abs(sum(by_day.get(day, [])[:width]))) for day in days
+        )
+        return error <= _ROUNDOFF
+
+    return {
+        "pod_components_readable": True,
+        "pod_compute_matches_legacy_daily": matches(2),
+        "pod_compute_and_disk_match_legacy_daily": matches(3),
+    }
+
+
 def _diagnose(history, charged, legacy, rows, today):
     """Return flags only. Neither billing data nor these flags enter a launch decision."""
     daily = {
@@ -76,7 +101,13 @@ def _diagnose(history, charged, legacy, rows, today):
     current = abs(daily.get(today, 0) - previous.get(today, 0))
     return {
         **flags,
+        **_component_flags(history["records"], previous),
         "legacy_dates_usable": True,
+        "rest_covers_each_day": all(daily.get(d, 0) >= v for d, v in previous.items()),
+        "difference_limited_to_month_start": all(
+            daily.get(d, 0) == previous.get(d, 0) for d in days | {today} if d.day != 1
+        )
+        and daily.get(today.replace(day=1), 0) != previous.get(today.replace(day=1), 0),
         "closed_days_match": closed == 0,
         "today_matches": current == 0,
         "daily_differences_within_roundoff": closed + current <= _ROUNDOFF,

@@ -1,0 +1,103 @@
+name: RunPod FA1 RTX 4090
+run-name: ${{ inputs.confirm_paid_fa1 && 'FA1 single paid attempt' || 'FA1 read-only preflight' }}
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Full reviewed main commit for the controller and published image
+        type: string
+        required: true
+      publication_run_id:
+        description: Successful RunPod image publication run for the same SHA
+        type: string
+        required: true
+      confirm_paid_fa1:
+        description: Single RTX 4090 attempt, US$1 and 60 minutes including cleanup
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: runpod-faac-paid
+  cancel-in-progress: false
+jobs:
+  attention:
+    if: github.repository == 'jasonjiang8866/flashattentionanycard' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 72
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      PUBLICATION_RUN_ID: ${{ inputs.publication_run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind the requested revision and publication
+        run: |
+          test "$EXPECTED_SHA" = "$GITHUB_SHA"
+          [[ "$PUBLICATION_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU evidence verifier and test the controller
+        run: |
+          python -m pip install 'optuna==4.9.0'
+          python -m unittest discover -s runpod/tests -v
+      - name: Retrieve the same-revision publication record
+        uses: actions/download-artifact@v4
+        with:
+          name: runpod-publication-${{ github.sha }}
+          run-id: ${{ inputs.publication_run_id }}
+          github-token: ${{ github.token }}
+          path: fa1-image
+      - name: Verify publication, sm89 grid, capacity, current price and account limits
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: python -m runpod.paid_smoke preflight --suite attention
+      - name: Check the manual grant and record its origin
+        id: authorize
+        if: inputs.confirm_paid_fa1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIRM_PAID: ${{ inputs.confirm_paid_fa1 }}
+        run: |
+          python -m runpod.paid_smoke authorize --suite attention
+          printf '%s\n' "$GITHUB_RUN_ID" > run-id.txt
+      - name: Consume the grant before the only create attempt
+        if: inputs.confirm_paid_fa1 && github.run_attempt == 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.authorize.outputs.marker }}
+          path: run-id.txt
+          retention-days: 90
+          if-no-files-found: error
+      - name: Run CUDA checks, search, held-out comparisons and owned cleanup
+        if: inputs.confirm_paid_fa1 && github.run_attempt == 1
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          CONFIRM_PAID: ${{ inputs.confirm_paid_fa1 }}
+        run: python -m runpod.paid_smoke run --suite attention
+      - name: Confirm owned absence and recover any interruption
+        if: always() && inputs.confirm_paid_fa1 && hashFiles('runpod-results/provision.json') != ''
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: python -m runpod.paid_smoke cleanup --suite attention
+      - name: Retain only public FA1 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runpod-fa1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            runpod-results/preflight.json
+            runpod-results/progress.json
+            runpod-results/create-error.json
+            runpod-results/cleanup.json
+            runpod-results/acceptance.json
+            runpod-results/measurements.json
+          retention-days: 30
+          if-no-files-found: warn

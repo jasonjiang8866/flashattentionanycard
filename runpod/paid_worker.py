@@ -28,6 +28,8 @@ INITIALIZATION_DRIVER = None
 
 
 def suite_command():
+    if SUITE == "attention":
+        return [sys.executable, "-m", "runpod.attention", "--run", str(OUTPUT)]
     if INITIALIZATION_PLAN is not None:
         # Use -c to keep the pinned checkout first on the import path.
         return [
@@ -70,6 +72,13 @@ def progress():
     result["phase"] = (
         "source_delivery" if result.get("phase") == "source_delivery" else "worker_startup"
     )
+    if SUITE == "attention":
+        result.update(
+            phase="gpu_correctness" if not (OUTPUT / "gpu-tests.xml").is_file() else "analysis",
+            completed_studies=len(list(OUTPUT.glob("s*_d*/winner.json"))),
+            completed_confirmations=len(list(OUTPUT.glob("s*_d*/triplet-*.json"))),
+        )
+        return result
     try:
         state = json.loads((OUTPUT / "status.json").read_text())
         if not isinstance(state, dict):
@@ -142,7 +151,10 @@ def work(prepare=None):
     try:
         if (ROOT / "SOURCE_REVISION").read_text().strip() != source:
             raise RuntimeError("image_revision_mismatch")
-        if digest(ROOT / f"runpod/configs/{SUITE}.json") != config_hash:
+        config_file = (
+            "runpod/attention.py" if SUITE == "attention" else f"runpod/configs/{SUITE}.json"
+        )
+        if digest(ROOT / config_file) != config_hash:
             raise RuntimeError("configuration_mismatch")
         if prepare is not None:
             result.update(prepare())
@@ -181,6 +193,12 @@ def work(prepare=None):
         if code:
             raise RuntimeError("suite_failed")
         sys.path.insert(0, str(ROOT))
+        if SUITE == "attention":
+            from runpod.attention import verify
+
+            verify(OUTPUT)
+            result.update(status="accepted", run_id=os.environ["FAAC_RUN_ID"])
+            return
         from bo_kernel_tuner.tuner.confirmation import verify_confirmation
         from bo_kernel_tuner.tuner.hardware import Hardware
         from runpod.launch import (
@@ -267,9 +285,14 @@ def work(prepare=None):
 def main():
     global TOKEN, SUITE, OUTPUT, ARCHIVE
     SUITE = os.environ.get("FAAC_SUITE", "smoke")
-    if SUITE not in {"smoke", "pilot"}:
+    if SUITE not in {"smoke", "pilot", "attention"}:
         raise ValueError("Unsupported paid suite")
     OUTPUT = Path("/tmp/faac-" + SUITE)
+    if SUITE == "attention":
+        run_id = os.environ["FAAC_RUN_ID"]
+        if not re.fullmatch("[0-9]+", run_id):
+            raise ValueError("Invalid attention run ID")
+        OUTPUT = Path("/tmp/faac-attention-" + run_id)
     ARCHIVE = OUTPUT.with_suffix(".tar.gz")
     TOKEN = os.environ.pop("FAAC_RESULT_TOKEN")
     server = ThreadingHTTPServer(("0.0.0.0", 8888), Handler)

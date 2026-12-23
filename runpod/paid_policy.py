@@ -122,3 +122,20 @@ INITIALIZATION = replace(
     reconciled_markers=(("49108313235", 16673946149),),
     closed=True,
 )
+
+# First FA1 run. Manual main dispatch only. Keep the marker longer than this window.
+# A controller limit is not permission to rent a GPU.
+ATTENTION = PaidPolicy(
+    suite="attention",
+    authorization="faac-fa1-20261223-4090",
+    expires=1798675200,  # 2026-12-31 00:00 UTC
+    approved_usd=1,
+    prior_usd=0,
+    unallocated_usd=0.08,
+    total_seconds=3600,
+    prior_seconds=0,
+    max_work_seconds=3000,
+    cleanup_seconds=600,
+    transfer_seconds=150,
+    min_work_seconds=1800,
+)
