@@ -124,6 +124,12 @@ A separate process compiles the full aligned sm89 grid and checks each record ag
 tile, exclusion reason and shared memory limit. The fixed control must fit the historical 4090 limit.
 Other over-limit tiles stay in the inventory and the search budget stays unchanged.
 
+The image check and the FA1 controller use the same validator. Both inventories must match the
+ordered grid with exactly eight fields for an exclusion. Compiled rows also require both hashes,
+shared bytes and the over-limit flag. Duplicate JSON keys and unexpected fields fail validation.
+Each compiled tile must match the reviewed PR #43 instruction digest and shared memory size.
+The CPU regression suite replays the independent local inventory against that same reference.
+
 The workflow retains `fa1-offline.json` in the `fa1-offline-<SHA>` validation artifact or the
 `runpod-publication-<SHA>` publication artifact. The file includes the plan, executed test IDs,
 per-shape counts, shared bytes and two hashes per compiled tile. For PR builds the SHA identifies the tested merge commit.

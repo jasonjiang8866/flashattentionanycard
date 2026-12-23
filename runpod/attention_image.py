@@ -16,6 +16,22 @@ from runpod import attention, launch
 
 # Historical RTX 4090 pilot. This flag is advisory for non-control candidates.
 SHARED_LIMIT = 101376
+REFERENCE = launch.ROOT / "runpod/evidence/fa1-sm89-20261220/fa1-offline.json"
+GRID_INTS = {"arch", "pointer_alignment", "shared_limit", "seq_len", "head_dim"}
+GRID_FIELDS = GRID_INTS | {"triton", "params", "state"}
+COMPILED_FIELDS = GRID_FIELDS | {"shared_bytes", "over_shared_limit", "cubin_sha256", "text_sha256"}
+
+
+def decode_record(data):
+    """Reject duplicate keys before JSON decoding can hide conflicting evidence."""
+
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("Duplicate FA1 record key")
+        return obj
+
+    return json.loads(data, object_pairs_hook=unique)
 
 
 def check_image(expected_revision):
@@ -58,11 +74,9 @@ def run_interpreter():
         return attention.validate_tests(xml, interpreter=True)
 
 
-def check_inventory(plan, rows):
+def _check_grid(plan, rows):
     """Match every compiler record to the actual runner's grid, including exclusions."""
-    if plan != dict(fa.plan(), gpu_tests=30, versions=attention.VERSIONS):
-        raise ValueError("Unexpected FA1 dry run")
-    if len(rows) != plan["raw_points"]:
+    if not isinstance(rows, list) or len(rows) != plan["raw_points"]:
         raise ValueError("Incomplete or extra FA1 inventory rows")
     inventory = iter(rows)
     summary = {}
@@ -74,13 +88,18 @@ def check_inventory(plan, rows):
         for params in grid_configs(plan["search_space"]):
             row = next(inventory)
             reason = attention_prune_reason(params, dim)
+            fields = GRID_FIELDS if reason else COMPILED_FIELDS
+            if not isinstance(row, dict) or row.keys() != fields:
+                raise ValueError(f"Unexpected sm89 inventory fields for {case['id']} {params}")
             if (
-                row["arch"] != 89
+                any(type(row[k]) is not int for k in GRID_INTS)
+                or row["arch"] != 89
                 or row["triton"] != attention.VERSIONS["triton"]
                 or row["pointer_alignment"] != 16
                 or row["shared_limit"] != SHARED_LIMIT
                 or (row["seq_len"], row["head_dim"]) != (length, dim)
                 or row["params"] != params
+                or any(type(v) is not int for v in row["params"].values())
                 or row["state"] != (reason or "compiled")
             ):
                 raise ValueError(f"Unexpected sm89 inventory row for {case['id']} {params}")
@@ -91,8 +110,10 @@ def check_inventory(plan, rows):
                 type(shared) is not int
                 or shared < 0
                 or row["over_shared_limit"] is not (shared > SHARED_LIMIT)
-                or not re.fullmatch("[0-9a-f]{64}", row["cubin_sha256"])
-                or not re.fullmatch("[0-9a-f]{64}", row.get("text_sha256", ""))
+                or any(
+                    not isinstance(row[k], str) or not re.fullmatch("[0-9a-f]{64}", row[k])
+                    for k in ("cubin_sha256", "text_sha256")
+                )
             ):
                 raise ValueError("Invalid cubin or shared memory evidence")
             compiled += 1
@@ -111,6 +132,25 @@ def check_inventory(plan, rows):
     return summary
 
 
+def check_inventory(plan, rows):
+    """Check the complete grid and compare compiled instructions and resources with PR #43."""
+    expected = dict(fa.plan(), gpu_tests=30, versions=attention.VERSIONS)
+    if plan != expected:
+        raise ValueError("Unexpected FA1 dry run")
+    summary = _check_grid(expected, rows)
+    reference = decode_record(REFERENCE.read_bytes())["inventory"]
+    _check_grid(expected, reference)
+    for i, (row, reviewed) in enumerate(zip(rows, reference, strict=True), 1):
+        # Debug paths and timestamps can change the whole cubin across builds.
+        # Both grids already match the same ordered parameters, states and limits.
+        if row["state"] == "compiled" and (
+            row["text_sha256"] != reviewed["text_sha256"]
+            or row["shared_bytes"] != reviewed["shared_bytes"]
+        ):
+            raise ValueError(f"FA1 instructions or resources differ from PR #43 at row {i}")
+    return summary
+
+
 def run_module(*args):
     return subprocess.check_output([sys.executable, *args], cwd=launch.ROOT, text=True, timeout=600)
 
@@ -120,7 +160,7 @@ def main():
     parser.add_argument("--expected-revision", required=True)
     revision = parser.parse_args().expected_revision
     versions = check_image(revision)
-    plan = json.loads(run_module("-S", "-m", "runpod.attention", "--dry-run"))
+    plan = decode_record(run_module("-S", "-m", "runpod.attention", "--dry-run"))
     tests = run_interpreter()
     raw = run_module(
         "-m",
@@ -131,7 +171,7 @@ def main():
         str(SHARED_LIMIT),
         "--hash-instructions",
     )
-    rows = [json.loads(line) for line in raw.splitlines()]
+    rows = [decode_record(line) for line in raw.splitlines()]
     summary = check_inventory(plan, rows)
     print(f"FA1 offline only: {len(tests)} interpreter tests, sm89 {summary}", file=sys.stderr)
     print(

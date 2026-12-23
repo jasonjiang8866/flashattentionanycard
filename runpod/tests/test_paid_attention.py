@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+from runpod import attention_image, paid_worker, provider
 from runpod import paid_attention as paid
 from runpod import paid_smoke as controller
-from runpod import paid_worker, provider
 from runpod.paid_policy import ATTENTION
 
 HEAD = "a" * 40
@@ -67,7 +67,7 @@ class TestFA1(unittest.TestCase):
             status="completed",
             conclusion="success",
         )
-        data = json.loads(paid.REFERENCE.read_text())
+        data = json.loads(attention_image.REFERENCE.read_text())
         data["source_revision"] = HEAD
         data["inventory"][0]["cubin_sha256"] = "d" * 64
         offline = self.folder / "fa1-offline.json"
@@ -88,10 +88,18 @@ class TestFA1(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 paid.publication(self.folder, dict(run, **change), "45", HEAD)
-        data["inventory"][0]["text_sha256"] = "e" * 64
+        compiled = data["inventory"][0]
+        excluded = next(r for r in data["inventory"] if r["state"] != "compiled")
+        for row, change, message in (
+            (excluded, {"cubin_sha256": "d" * 64}, "fields"),
+            (compiled, {"text_sha256": "e" * 64}, "instructions"),
+            (compiled, {"shared_bytes": compiled["shared_bytes"] + 1}, "resources"),
+        ):
+            with self.subTest(change=change), patch.dict(row, change):
+                offline.write_text(json.dumps(data))
+                with self.assertRaisesRegex(ValueError, message):
+                    paid.publication(self.folder, run, "45", HEAD)
         offline.write_text(json.dumps(data))
-        with self.assertRaisesRegex(ValueError, "instructions"):
-            paid.publication(self.folder, run, "45", HEAD)
         manifest.write_text("Digest: sha256:" + "c" * 64)
         with self.assertRaisesRegex(ValueError, "immutable"):
             paid.publication(self.folder, run, "45", HEAD)

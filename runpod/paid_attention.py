@@ -17,7 +17,6 @@ from runpod.verify_paid import unpack_results
 
 TARGET = "NVIDIA GeForce RTX 4090"
 IMAGE = "ghcr.io/" + provider.REPOSITORY + "-runpod"
-REFERENCE = controller.ROOT / "runpod/evidence/fa1-sm89-20261220/fa1-offline.json"
 WORKER = controller.ROOT / "runpod/paid_worker.py"
 CONFIG = controller.ROOT / "runpod/attention.py"
 BINDINGS = (
@@ -57,7 +56,7 @@ def publication(folder, run, run_id, head):
     ]:
         raise ValueError("Reviewed revision, tag or immutable image mismatch")
 
-    offline = attention.read(folder / "fa1-offline.json")
+    offline = attention_image.decode_record((folder / "fa1-offline.json").read_bytes())
     if (
         offline["source_revision"] != head
         or offline["cuda_executed"] is not False
@@ -68,13 +67,6 @@ def publication(folder, run, run_id, head):
     ):
         raise ValueError("Incomplete FA1 publication checks")
 
-    def instructions(row):
-        # Debug paths/timestamps in the full cubin vary across otherwise identical builds.
-        return {k: v for k, v in row.items() if k != "cubin_sha256"}
-
-    reference = attention.read(REFERENCE)["inventory"]
-    if list(map(instructions, offline["inventory"])) != list(map(instructions, reference)):
-        raise ValueError("Published sm89 instructions or resources differ from the reviewed grid")
     return image
 
 
