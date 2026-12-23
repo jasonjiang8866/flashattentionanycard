@@ -133,6 +133,10 @@ per-shape counts, shared bytes and two hashes per compiled tile. For PR builds t
   the shape, parameters and shared bytes across builds. Equal instruction bytes alone cannot establish
   equal runtime behavior. Keep compiler options unchanged when comparing results.
 
+[PR #43 offline evidence](../runpod/evidence/fa1-sm89-20261220/README.md) preserves all 216 rows
+and 29 interpreter identities. All 132 instruction hashes and shared memory sizes matched the independent build.
+The 16 tiles above the historical limit remain in the grid. CUDA correctness and performance are still open.
+
 For a local comparison, install the pinned `pyelftools` from [the image requirements](../runpod/requirements.txt)
 and add `--hash-instructions` to the sm89 command above. To run the full check, set `IMAGE` to an image built
 from a reviewed checkout and run from that checkout.
