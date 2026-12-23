@@ -1,5 +1,7 @@
 # What did repeated configurations buy on the RTX 5090?
 
+**[Interactive replay in Chinese](../examples/FAAC-5090-Replay.html)** · Use **Download raw file** on GitHub, then open the HTML in a browser. It works offline. Try GEMM seed 7 and move the slider from attempt 17 to 18 to see the cold-start winner change.
+
 **CPU analysis, 2026-12-15 (SGT).** Replaying the [December 13 study](INITIALIZATION_RESULTS.md) with the original Optuna sampler reproduced all 648 proposals across 36 independent searches. The controller verified the original measurements and the Pod was removed through recovery. Formal paid acceptance remains false. This analysis used no new GPU time.
 
 **Repeated evaluations consumed 21.0% of candidate evaluation time.** Holding the recorded proposals fixed and ranking each configuration on its first measurement changed the selected parameters in only three studies. A real deduplication policy would also change later TPE proposals. The replay cannot estimate its speedup or its final latency.

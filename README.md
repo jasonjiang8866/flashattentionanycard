@@ -38,6 +38,8 @@ Graph replay uses fixed inputs and excludes capture. Neither run measured decode
 There were 137 repeat evaluations. Using only the first measurement of each configuration
 changed the winner in 3 of 36 recorded searches. The replay compares three ways to replace
 the first repeat without predicting unseen GPU timings.
+Download the [interactive RTX 5090 replay](examples/FAAC-5090-Replay.html) and open it
+offline to explore the three searches where the winner changed (in Chinese).
 
 **2026-12-13 (SGT)**. The [RTX 5090 initialization comparison](runpod/INITIALIZATION_RESULTS.md)
 completed 25 GPU tests, 36 searches, **648 attempts** and **216 paired confirmations**.
