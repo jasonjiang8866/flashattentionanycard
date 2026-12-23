@@ -85,6 +85,22 @@ class AccountBudgetTests(unittest.TestCase):
         self.assertFalse(report["closed_days_match"])
         self.assertTrue(report["today_matches"])
 
+    def test_component_comparison_is_daily_and_never_relaxes_monthly_gate(self):
+        fixture = responses(first=1.25, second=2)
+        for row, gpu, disk in zip(fixture[2]["records"], (1, 2), (0.25, 0)):
+            row.update(podGpuAmount=gpu, podCpuAmount=0, podDiskAmount=disk)
+        rows = [{"amount": -1, "updatedAt": START}, {"amount": -2, "updatedAt": MIDDLE}]
+        report = self.mismatch(fixture, rows)
+        self.assertTrue(report["rest_covers_each_day"])
+        self.assertTrue(report["difference_limited_to_month_start"])
+        self.assertTrue(report["pod_compute_matches_legacy_daily"])
+        self.assertFalse(report["pod_compute_and_disk_match_legacy_daily"])
+        rows[0]["amount"], rows[1]["amount"] = -2, -1
+        report = self.mismatch(fixture, rows)
+        self.assertFalse(report["rest_covers_each_day"])
+        self.assertFalse(report["difference_limited_to_month_start"])
+        self.assertFalse(report["pod_compute_matches_legacy_daily"])
+
     def test_roundoff_cannot_hide_understatement_or_offsetting_day_errors(self):
         rows = [{"amount": -1, "updatedAt": START}, {"amount": -2, "updatedAt": MIDDLE}]
         report = self.mismatch(responses(first=0.9999999999, second=2), rows)

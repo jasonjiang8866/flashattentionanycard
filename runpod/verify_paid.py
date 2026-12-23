@@ -18,15 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @contextmanager
-def _verified_archive(
-    archive, *, suite="smoke", expected_gpu=None, transfer_sources=None, design=None
-):
-    """Shared structural gates; transfer callers must additionally verify warm provenance."""
-    if suite not in {"smoke", "pilot"}:
-        raise ValueError("Unsupported paid suite")
-    if transfer_sources is not None and (suite != "pilot" or not transfer_sources):
-        raise ValueError("Transfer verification requires pilot source bindings")
-    archive_root = "faac-" + suite
+def unpack_results(archive, archive_root):
+    """Verify a bounded single-root result archive before any experiment-specific replay."""
     with tempfile.TemporaryDirectory() as temporary:
         destination = Path(temporary)
         seen, size = set(), 0
@@ -63,6 +56,20 @@ def _verified_archive(
         }
         if not actual or actual != checksums:
             raise RuntimeError("Result member checksum mismatch")
+        yield output
+
+
+@contextmanager
+def _verified_archive(
+    archive, *, suite="smoke", expected_gpu=None, transfer_sources=None, design=None
+):
+    """Shared structural gates; transfer callers must additionally verify warm provenance."""
+    if suite not in {"smoke", "pilot"}:
+        raise ValueError("Unsupported paid suite")
+    if transfer_sources is not None and (suite != "pilot" or not transfer_sources):
+        raise ValueError("Transfer verification requires pilot source bindings")
+    archive_root = "faac-" + suite
+    with unpack_results(archive, archive_root) as output:
         config = load_config(suite)
         if design is not None:
             from runpod.initialization_runner import DESIGN_SHA256, studies

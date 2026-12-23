@@ -38,6 +38,17 @@ Smoke、pilot、跨卡实验和 MiniMind 共用这一检查。控制器以 `bill
 GraphQL 的 `updatedAt` 只用来推断 UTC 日期。时间戳缺失、无效或超出当月范围时，
 保留所有费用，只跳过按日核对。分次读取可能跨越账单更新，单次吻合无法证明所有资源的计费口径都一致。
 
+如能读取 REST 分项，额外将每天的 Pod 计算费、计算费加磁盘费分别与旧接口比较，
+并检查差异是否仅在月初第一天、REST 是否逐日覆盖。所有输出仍只有布尔值。
+日期来自旧接口的更新时间，分项恰好吻合也只提供排查线索。FA1 要求三项对照全部通过。
+
+## FA1 单卡验证
+
+先在本地执行 `python -S -m runpod.paid_smoke plan --suite attention` 查看配置和预算。
+[FA1 工作流](../.github/workflows/runpod-gpu-attention.yml)默认只读预检。镜像发布、预检和付费运行
+必须指向同一份已审核的 main 提交。预检通过不代表获得本次付费授权。
+完整步骤和验收要求见[实验说明](../examples/FLASH_ATTN.md#single-4090-validation)。
+
 ## 1. 最快入口：在现有 RunPod GPU Pod 中执行
 
 选择 Linux x86_64、NVIDIA Ampere 或更新 GPU，使用能够打开终端的 RunPod PyTorch 模板。

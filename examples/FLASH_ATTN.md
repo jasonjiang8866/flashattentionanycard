@@ -124,6 +124,12 @@ A separate process compiles the full aligned sm89 grid and checks each record ag
 tile, exclusion reason and shared memory limit. The fixed control must fit the historical 4090 limit.
 Other over-limit tiles stay in the inventory and the search budget stays unchanged.
 
+The image check and the FA1 controller use the same validator. Both inventories must match the
+ordered grid with exactly eight fields for an exclusion. Compiled rows also require both hashes,
+shared bytes and the over-limit flag. Duplicate JSON keys and unexpected fields fail validation.
+Each compiled tile must match the reviewed PR #43 instruction digest and shared memory size.
+The CPU regression suite replays the independent local inventory against that same reference.
+
 The workflow retains `fa1-offline.json` in the `fa1-offline-<SHA>` validation artifact or the
 `runpod-publication-<SHA>` publication artifact. The file includes the plan, executed test IDs,
 per-shape counts, shared bytes and two hashes per compiled tile. For PR builds the SHA identifies the tested merge commit.
@@ -149,6 +155,38 @@ docker run --rm --network none --entrypoint /opt/venv/bin/python "$IMAGE" \
 **Deployment.** This check runs without a GPU and cannot establish CUDA correctness or performance.
 The historical paid image predates attention. Its controller still rejects the changed workload.
 A new reviewed image digest, provisioning checks and independent cleanup are separate from this attached-device runner.
+
+### Single 4090 validation
+
+1. Inspect the offline plan with `python -S -m runpod.paid_smoke plan --suite attention`.
+   The price in this command is hypothetical. Only the live preflight reads capacity and rates.
+2. Publish the reviewed main SHA using [image validation](../.github/workflows/runpod.yml).
+   Give the [manual FA1 workflow](../.github/workflows/runpod-gpu-attention.yml) that same
+   `expected_sha` and the successful `publication_run_id`. Leave `confirm_paid_fa1` off.
+   The preflight verifies the GHCR digest and revision, interpreter identities and sm89 instruction
+   hashes against PR #43. It checks ownership, Secure Cloud availability, CUDA 12.8, pricing,
+   monthly headroom and agreement of the two account reads. Investigate any discrepancy before launch.
+3. Only with separate approval for one run, repeat the dispatch with confirmation enabled.
+   Admission rechecks the current main SHA, price and budget. A durable marker precedes the
+   single create request. Do not retry an ambiguous request. A failed attempt can consume the marker.
+   The controller allows one 4090 at up to US$0.90/h and 40 GB of temporary disk without volumes.
+   The US$1 and 60-minute limits include up to 50 minutes for startup, work and transfer
+   (150 seconds reserved for transfer) plus 10 minutes for cleanup. These are controller
+   estimates. A provider outage or delayed deletion can overrun them.
+4. Require both a successful original run and [independent acceptance](../.github/workflows/runpod-attention-cleanup.yml).
+   Each observer checks for absence eight times. The second runner reconciles the exact owned Pod
+   before reading artifacts, including after a failed or cancelled attempt. A cleanup receipt alone
+   cannot certify timings. Only `attention-acceptance.json` with `status=accepted` qualifies.
+
+The controller verifies the raw archive on the ephemeral runner. Public artifacts retain the archive
+hash, CUDA case names, all grid outcomes, timing samples, normalized Flash dispatch evidence and both
+cleanup receipts. Device UUIDs, Pod IDs, raw profiles, exception strings, environment dumps, SQLite
+and the full archive stay off public Actions artifacts. For CPU replay on the originating checkout
+with Optuna installed, run the following in the repository root after placing `measurements.json` there.
+
+```bash
+python -c 'from pathlib import Path; from runpod import attention, paid_attention; print(paid_attention.replay(attention.read(Path("measurements.json"))))'
+```
 
 ### 中文速览
 
