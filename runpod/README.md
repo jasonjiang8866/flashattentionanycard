@@ -210,8 +210,11 @@ gh run list --repo "$REPO" --workflow runpod.yml --event workflow_dispatch --lim
 
 也可在 Actions → **RunPod image and offline validation** → Run workflow 中选择 `main`，
 勾选 `publish`，在 `expected_sha` 填入审核过的完整 SHA。默认 `publish=false`。
-发布 job 构建镜像，执行 `pip check`、smoke dry-run 和完整离线测试，再登录并推送；
-随后核对远端 SHA 标签指向的 digest、按 digest 拉取并检查镜像 revision label。
+PR 验证和手动发布都会执行 `pip check`、smoke dry-run、离线测试和
+[FA1 镜像验收](../examples/FLASH_ATTN.md#image-validation-before-gpu-use)。
+FA1 在断网容器中核对版本、执行 29 项 CPU 解释器测试，并逐条检查 sm89 的 216 条配置记录。
+验证产物 `fa1-offline-<SHA>` 中的 `fa1-offline.json` 包含编译结果和共享内存用量。
+只有手动请求发布并通过验证后才登录 GHCR、推送镜像、核对 digest 和镜像 revision label。
 运行 Summary 与 `runpod-publication-<SHA>` artifact 保存实际标签、digest 和验证证据。
 
 ### 当前 M1 实验镜像

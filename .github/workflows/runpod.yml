@@ -45,6 +45,15 @@ jobs:
           docker run --rm --entrypoint /opt/venv/bin/python "$IMAGE" -m pip check
           docker run --rm --entrypoint /bin/bash "$IMAGE" runpod/run.sh smoke --dry-run
           docker run --rm --entrypoint /opt/venv/bin/python "$IMAGE" -m pytest -q -m 'not gpu'
+          docker run --rm --network none --entrypoint /opt/venv/bin/python "$IMAGE" \
+            -m runpod.attention_image --expected-revision "$GITHUB_SHA" > fa1-offline.json
+      - name: Retain the FA1 interpreter and sm89 compilation record
+        uses: actions/upload-artifact@v4
+        with:
+          name: fa1-offline-${{ github.sha }}
+          path: fa1-offline.json
+          if-no-files-found: error
+          retention-days: 14
   authorize-publication:
     if: github.event_name == 'workflow_dispatch' && inputs.publish
     runs-on: ubuntu-24.04
@@ -93,6 +102,8 @@ jobs:
           docker run --rm --entrypoint /opt/venv/bin/python "$IMAGE" -m pip check
           docker run --rm --entrypoint /bin/bash "$IMAGE" runpod/run.sh smoke --dry-run
           docker run --rm --entrypoint /opt/venv/bin/python "$IMAGE" -m pytest -q -m 'not gpu'
+          docker run --rm --network none --entrypoint /opt/venv/bin/python "$IMAGE" \
+            -m runpod.attention_image --expected-revision "$GITHUB_SHA" > fa1-offline.json
       - name: Log in to GHCR for explicitly requested publication
         uses: docker/login-action@v3
         with:
@@ -125,6 +136,7 @@ jobs:
         with:
           name: runpod-publication-${{ github.sha }}
           path: |
+            fa1-offline.json
             publication.txt
             push.log
             registry-manifest.txt
