@@ -9,6 +9,8 @@ It targets Linux + NVIDIA CUDA with compute capability 8.0 or newer, including A
 
 [W1 interactive report · FA2 offline compilation](https://jasonjiang8866.github.io/peft-fine-tuning-recipes-classification/MiniMind-FA2-W1.html#fa2) · [Offline HTML](examples/MiniMind-FA2-W1.html)
 
+[CPU tuning policies · interactive report in Chinese](examples/FAAC-CPU-Policies.html) — Download and open locally to explore 3,456 synthetic GEMM and RMSNorm searches.
+
 ## Project progress
 
 ### MiniMind-3 64M Dense prefill on RTX 4090
