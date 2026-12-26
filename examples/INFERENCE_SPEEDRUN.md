@@ -6,7 +6,8 @@ and quality gates?
 
 **Status · proposed protocol, no measurements.** [Parameter sheet](inference-speedrun-4090-v1.json)
 · [English protocol](#what-counts) · [中文概览](../README.zh-CN.md).
-The JSON describes an experiment. No current command consumes it.
+[Run the CPU rehearsal](#cpu-rehearsal) to validate the parameter sheet and replay synthetic requests.
+The GPU scoreboard is empty.
 
 [Workload](#workload-and-clocks) · [Scoring](#scoring-and-quality) ·
 [Search](#find-and-freeze-the-operating-points) · [Confirmation](#confirm-on-fresh-traffic)
@@ -32,6 +33,58 @@ The JSON describes an experiment. No current command consumes it.
 正式筛选与确认最多安排 108 个窗口，含预热共 17,856 次请求。另计加载、试跑、开发、质量检查和诊断。
 第一轮只需在 CPU 上验证评分和回放。后续单卡试跑先测原版，按实际速度估算时间和费用。
 本计划不包含租卡授权。
+
+## CPU rehearsal
+
+在仓库根目录运行下列命令即可复算合成样例。第一组的 1.984× 用来检查评分公式，
+六组的中位数也刻意设为 1.984×。真实模型的分词、输出质量和 GPU 性能尚未验证。
+
+Use Python 3.10+ from the repository root. The commands work with site packages
+disabled. They do not load vLLM or Qwen, use the network, or allocate a GPU.
+
+```bash
+python -S -m examples.inference_speedrun plan
+python -S -m examples.inference_speedrun boundaries
+python -S -m examples.inference_speedrun fixture results/speedrun-p0
+python -S -m examples.inference_speedrun replay results/speedrun-p0 \
+  --expect-freeze db2ec200f47d17eb24635b7fa2386cac305203665fa54791b37a3b167f3e5d2d \
+  > results/speedrun-p0-summary.json
+```
+
+The `boundaries` command exercises 22 synthetic cases and exits nonzero on an
+unexpected decision. On eligible replays, inspect `ratios_exact`, `median_exact`
+and `milestone_checks` for the six votes per threshold. Decimal display fields
+can round up to the target. `target_reached` uses exact fractions. A valid
+rehearsal exits zero even when it falls below the target.
+
+The fixture needs a new directory and about 24 MB. It exercises 42 screen, 42
+refinement, 12 capacity and 12 guard windows. The 5,184 warmups use separate
+clocks. Only the 12 capacity windows can contribute to the ratio.
+The first pair reproduces the [worked fixture](#scoring-and-quality). The other
+pairs vary candidate duration to exercise order splits and whole-pair resampling.
+The expected synthetic median is 248/125. No result from this command qualifies
+as a hardware observation.
+
+| Input | What replay checks |
+|---|---|
+| `manifest.json` | Exact canonical v1 plan hash, fixture schema, generator, profiles and 76 ordered split hashes. `prompt_ids` uses printable ASCII byte IDs. No actual model tokenizer runs. |
+| `requests.jsonl` | One row per scheduled request in release order within each window. Verify the window, request, prompt and output digests, attempt, relative nanosecond clocks, finish and ordered `[receive_ns, delta_ids]` frames. A zero-length delta means metadata. |
+| `freeze.json` | Rebuild the selection table and its raw input hash, both winners and the exact common rate before consuming confirmation rows. The external pin above also checks the known fixture. |
+| `quality.json` | Exercise the thresholds with synthetic aggregate counts for the stock repeat and candidate. NLL deltas are totals in millionths of a nat. No logits, answers or model quality were measured. |
+| `SHA256SUMS` | Check the four inputs against their recorded byte digests. Keep an independent copy of the checksums if the directory may change. |
+
+The fixture treats auto as a distinct synthetic profile. Its two winners are
+profile 1 at C=8 and profile 4 at C=16. The guard offers 256/125 requests/s
+to both arms. Releases use the nearest integer nanosecond, ties to even.
+The replay command reads raw observations, ignores previous summaries and emits
+all window diagnostics. Exit 0 indicates a valid rehearsal, 1 a candidate miss
+or failed reference, and 2 invalid evidence or arguments. No failed run emits a
+headline ratio. Run `python -m pytest -q bo_kernel_tuner/tests/test_inference_speedrun.py`
+for fault injection and boundary tests.
+
+A serving pilot still needs the pinned tokenizer and model artifacts, actual resolved
+settings and deduplication, host and device checks, stream capture, and per-case
+quality evidence. The fixture schema is intentionally limited to synthetic data.
 
 ## What counts
 
@@ -300,13 +353,10 @@ quality, diagnostics, data staging and cleanup. Reconcile the estimate with the 
 time and spend limits before any paid stage. A short budget can fund a separately
 scoped pilot. It cannot turn partial confirmation into an accepted score.
 
-**Implementation sequence.** These are proposed follow-ups, with a review between stages.
+**Implementation sequence.** Review each stage before moving on.
 
-1. **CPU contract and replay.** Add a standard-library plan validator, prompt builder,
-   synthetic stream fixture, scoring function and independent replay. Test token
-   accounting, metadata frames, late sends, missing terminals, duplicated IDs,
-   reversed timestamps, percentile boundaries, zero denominators, order imbalance,
-   invalid freezes, swapped arms and ties. Check JSON against the prose. No CUDA.
+1. **CPU contract and replay.** [Rehearse the formal schedule](#cpu-rehearsal) and
+   review the [boundary and corruption tests](../bo_kernel_tuner/tests/test_inference_speedrun.py).
 2. **Untuned pilot.** Separately review the serving image and preflight. On one
    authorized card, validate the client, memory envelope and workload. Deliver a
    feasibility report and a cost estimate before a tuning campaign.
