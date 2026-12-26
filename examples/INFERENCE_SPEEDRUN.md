@@ -36,6 +36,10 @@ The GPU scoreboard is empty.
 
 ## CPU rehearsal
 
+[Download the interactive report](FAAC-P0-Scorer.html) (中文) and open it locally
+in a browser. Inspect all 108 synthetic windows, change the pass counts and
+pair ratios, or export the replay and 22 boundary cases as JSON.
+
 在仓库根目录运行下列命令即可复算合成样例。第一组的 1.984× 用来检查评分公式，
 六组的中位数也刻意设为 1.984×。真实模型的分词、输出质量和 GPU 性能尚未验证。
 
