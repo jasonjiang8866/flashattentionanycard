@@ -117,6 +117,12 @@ def prompt_ids(split, index, length):
 
 
 def prompts(window, warmup):
+    if window.phase == "pilot":
+        from .pilot_inputs import inputs
+
+        for request_id, _, ids in inputs(window, warmup):
+            yield request_id, digest(ids)
+        return
     split = window.split(warmup)
     for index in range(window.count(warmup)):
         ids = prompt_ids(split, index, PRIMARY["input"])
