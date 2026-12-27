@@ -7,7 +7,7 @@ and quality gates?
 **Status · proposed protocol, no measurements.** [Parameter sheet](inference-speedrun-4090-v1.json)
 · [English protocol](#what-counts) · [中文概览](../README.zh-CN.md).
 [Run the CPU rehearsal](#cpu-rehearsal) to validate the parameter sheet and replay synthetic requests.
-The GPU scoreboard is empty.
+[Check the pilot inputs and streaming client](#stock-pilot-rehearsal) on CPU. The GPU scoreboard is empty.
 
 [Workload](#workload-and-clocks) · [Scoring](#scoring-and-quality) ·
 [Search](#find-and-freeze-the-operating-points) · [Confirmation](#confirm-on-fresh-traffic)
@@ -91,9 +91,63 @@ or failed reference, and 2 invalid evidence or arguments. No failed run emits a
 headline ratio. Run `python -m pytest -q bo_kernel_tuner/tests/test_inference_speedrun.py`
 for fault injection and boundary tests.
 
-A serving pilot still needs the pinned tokenizer and model artifacts, actual resolved
-settings and deduplication, host and device checks, stream capture, and per-case
-quality evidence. The fixture schema is intentionally limited to synthetic data.
+## Stock pilot rehearsal
+
+**P1 · CPU checks only.** Verify a different input set from P0, then exercise the
+client against a temporary HTTP server on the local machine. These commands have
+no live target, model loader, provider API or GPU dispatch. The socket timings
+describe a Python test server on the same CPU. They cannot set a baseline.
+
+P1 使用固定版本 Qwen3-8B 的词表。四档并发各有 48 条预热和 32 条测量请求。
+本地 HTTP 服务只生成模拟回复。它可以验证分词、计时和并发补位，不能衡量 GPU 推理速度。
+
+```bash
+python -S -m examples.inference_speedrun.pilot plan
+python -S -m examples.inference_speedrun.pilot loopback results/stock-client
+python -S -m examples.inference_speedrun.pilot replay results/stock-client
+python -m pytest -q bo_kernel_tuner/tests/test_inference_pilot.py
+```
+
+Use a new output directory. The two reports for a single capture must agree.
+A fresh capture will have different timestamps. The plan and ordered prompt
+digests must stay fixed. Rows contain relative times, synthetic IDs and digests.
+Response text, server IDs and host addresses are discarded.
+
+| Pilot check | What the test covers |
+|---|---|
+| Workload | Seed 301, C = 1, 8, 16, 32. Eight disjoint splits contain 320 unique synthetic equipment logs. Each has 16 lines of 32 tokens. No padding, chat template or special tokens. The tiny fixed ID mapping lets CI rebuild all prompts offline. |
+| Memory | BF16 raw KV needs 147,456 bytes per resident token. At 640 tokens, C = 32 would use 2.8125 GiB if all sequences were resident. Measure actual block availability after model load and graph capture. |
+| Streaming | One completion per HTTP POST. Verify the echoed input, one stable stream identity, generated ID deltas, length finish, usage totals and final marker. Reject errors, late completion and malformed frames. Count all ID deltas at their observed frame times. |
+| Scheduling | Start the first C slots together. Refill each slot as it drains. Record dispatch delay and completion on the same monotonic clock. Score the observation rows with the existing window logic. Pilot data cannot fill a confirmation slot. |
+
+The wire contract follows the pinned vLLM [completion request](https://github.com/vllm-project/vllm/blob/4cc0dd4cb95e7cbe783e2532778520cfda95b914/vllm/entrypoints/openai/completion/protocol.py)
+and [streaming implementation](https://github.com/vllm-project/vllm/blob/4cc0dd4cb95e7cbe783e2532778520cfda95b914/vllm/entrypoints/openai/completion/serving.py).
+The parser expects one data line per event and requests final usage for independent counting.
+
+### Verify a local Qwen3 snapshot
+
+[File sizes and SHA-256](inference_speedrun/qwen3-8b.json) refer to
+[the pinned snapshot](https://huggingface.co/Qwen/Qwen3-8B/tree/b968826d9c46dd6066d109eabc6255188de91218).
+Seven small files were checked against their upstream objects. Expected hashes of
+the five shards come from the [revision metadata](https://huggingface.co/api/models/Qwen/Qwen3-8B/revision/b968826d9c46dd6066d109eabc6255188de91218?blobs=true).
+No weights are included. Supply an existing local directory. Only these two
+commands need the optional `tokenizers` package (tested with 0.22.2).
+
+```bash
+python -m examples.inference_speedrun.pilot check /path/to/snapshot
+python -m examples.inference_speedrun.pilot check /path/to/snapshot --weights
+```
+
+The first command checks the configuration files, vocabulary, merges, tokenizer
+and weight index. It encodes and decodes all 320 full prompts with the pinned
+tokenizer, comparing all 163,840 IDs. It reports zero verified weight shards.
+The second also reads and hashes all five local shard files and rejects extra
+safetensors. Neither command executes model code.
+
+Before a real run, verify the serving image, resolved engine settings, host
+isolation, actual KV capacity, stock repeatability, per-case quality and client
+headroom at twice the observed peak event rate. A live pilot requires a separate
+budget decision. Leave the 3.57× comparison empty until the full protocol passes.
 
 ## What counts
 

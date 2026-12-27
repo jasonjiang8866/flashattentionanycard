@@ -36,7 +36,8 @@ Can one RTX 4090 serve **3.57×** as many output tokens per second as a tuned st
 vLLM baseline while meeting the same latency and quality requirements?
 [Read the Qwen3-8B experiment plan](examples/INFERENCE_SPEEDRUN.md) · [Proposed parameters](examples/inference-speedrun-4090-v1.json).
 [Run the CPU scorer](examples/INFERENCE_SPEEDRUN.md#cpu-rehearsal) · [Explore the synthetic results offline](examples/FAAC-P0-Scorer.html) (中文).
-Download the HTML and open it in a browser. No serving result has been measured.
+[Compact report](examples/FAAC-Inference-P0.html) · [Rehearse the stock pilot on CPU](examples/INFERENCE_SPEEDRUN.md#stock-pilot-rehearsal).
+Download either HTML file and open it in a browser. No serving result has been measured.
 
 ### Kernel tuning and cross-GPU transfer
 
