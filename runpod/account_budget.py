@@ -19,13 +19,17 @@ def amount(value, *, signed=False):
     return number
 
 
-def _midnight(value):
+def utc_stamp(value):
     if not isinstance(value, str):
         raise TypeError
     parsed = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
     if parsed.utcoffset() is None:
         raise ValueError
-    utc = parsed.astimezone(timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _midnight(value):
+    utc = utc_stamp(value)
     if utc.hour or utc.minute or utc.second or utc.microsecond:
         raise ValueError
     return utc
@@ -80,7 +84,7 @@ def _response(data):
     return data
 
 
-def read_account(get, now):
+def read_snapshot(get, now):
     """Use one authenticated GET client for USD, USD/hour and UTC-month charges."""
     if now.utcoffset() is None:
         raise ValueError("Account checks require a timezone-aware timestamp")
@@ -95,4 +99,9 @@ def read_account(get, now):
         charged = _monthly_charges(_response(history), today)
     except (KeyError, TypeError, ValueError, ArithmeticError, RuntimeError, HTTPException, OSError):
         raise BudgetReadError(f"RunPod budget unavailable at {stage}") from None
-    return balance, spend, charged
+    return (balance, spend, charged), history
+
+
+def read_account(get, now):
+    current, _ = read_snapshot(get, now)
+    return current

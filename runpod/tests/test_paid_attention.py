@@ -11,6 +11,7 @@ from runpod import attention_image, paid_worker, provider
 from runpod import paid_attention as paid
 from runpod import paid_smoke as controller
 from runpod.paid_policy import ATTENTION
+from runpod.tests.test_account_budget import NOW, responses
 
 HEAD = "a" * 40
 DIGEST = "sha256:" + "b" * 64
@@ -145,8 +146,8 @@ class TestFA1(unittest.TestCase):
             monthly_charges_match=True,
         )
         with (
-            patch.object(provider, "budget", return_value={}),
-            patch.object(paid.budget_probe, "probe") as probe,
+            patch.object(provider, "checked_snapshot", return_value=({}, NOW, (9, 0, 4), {})),
+            patch.object(paid.budget_probe, "compare") as probe,
         ):
             for bad in (
                 {},
@@ -159,6 +160,33 @@ class TestFA1(unittest.TestCase):
             probe.return_value = flags
             self.assertTrue(paid.check_budget(api, reserve=1, horizon_hours=1)["comparison_passed"])
         api.call.assert_not_called()
+
+    def test_same_snapshot_for_monthly_headroom_and_comparison(self):
+        api = Mock(key="private")
+        old = {"clientBalance": 9.25, "currentSpendPerHr": 0, "dailyCharges": [{"amount": -4}]}
+        with (
+            patch.object(provider, "datetime") as clock,
+            patch.object(
+                paid.budget_probe, "request", return_value={"data": {"myself": old}}
+            ) as gql,
+        ):
+            clock.now.return_value = NOW
+            api.call.side_effect = responses(first=4)
+            receipt = paid.check_budget(api, reserve=1, horizon_hours=1)
+            self.assertTrue(receipt["comparison_passed"])
+            self.assertEqual(receipt["checked_utc"], NOW.isoformat())
+            self.assertNotIn("9.25", json.dumps(receipt))
+            self.assertEqual(api.call.call_count, 3)
+            self.assertEqual(gql.call_args.kwargs["body"]["variables"]["end"], NOW.isoformat())
+            api.call.side_effect = responses(first=499, current=0.01)
+            with self.assertRaisesRegex(RuntimeError, "headroom"):
+                paid.check_budget(api, reserve=1, horizon_hours=1)
+            gql.assert_called_once()
+            api.call.side_effect = responses(first=5)
+            with self.assertRaisesRegex(RuntimeError, "comparison"):
+                paid.check_budget(api, reserve=1, horizon_hours=1)
+            self.assertEqual(api.call.call_count, 9)
+            self.assertEqual(gql.call_count, 2)
 
     def test_admission_marker_sha_expiry_workflow_and_attempt(self):
         def check(artifact_id):

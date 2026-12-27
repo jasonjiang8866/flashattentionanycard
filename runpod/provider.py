@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-from runpod.account_budget import amount, read_account
+from runpod.account_budget import amount, read_snapshot
 
 API = "https://api.runpod.io/v2"
 REPOSITORY = "jasonjiang8866/flashattentionanycard"
@@ -135,14 +135,21 @@ class Runpod:
 
 
 def budget(api, reserve=1, *, horizon_hours=1):
+    receipt, *_ = checked_snapshot(api, reserve=reserve, horizon_hours=horizon_hours)
+    return receipt
+
+
+def checked_snapshot(api, *, reserve, horizon_hours):
+    """Only the receipt is safe to publish. Keep the compared account read in memory."""
     if not finite(reserve, 0.01) or not finite(horizon_hours, 0.001):
         raise ValueError("Invalid budget reserve")
     now = datetime.now(timezone.utc)
-    balance, spend, charged = read_account(api.call, now)
+    current, history = read_snapshot(api.call, now)
+    balance, spend, charged = current
     required = amount(reserve)
     if balance < required or charged + spend * amount(horizon_hours) + required > 500:
         raise RuntimeError("Insufficient experiment reserve or $500 monthly budget headroom")
-    return {
+    receipt = {
         "reserve_usd": reserve,
         "horizon_hours": horizon_hours,
         "monthly_budget_usd": 500,
@@ -152,3 +159,4 @@ def budget(api, reserve=1, *, horizon_hours=1):
         "checked_utc": now.isoformat(),
         "scope": "reported charges; billing may lag; storage/request fees additional",
     }
+    return receipt, now, current, history
