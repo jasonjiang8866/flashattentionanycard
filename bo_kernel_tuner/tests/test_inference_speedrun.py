@@ -389,6 +389,20 @@ def test_stdlib_cli_full_schedule_and_freeze_reconstruction(tmp_path):
     generated = run("fixture", root)
     run("fixture", root, expect=2)
     result = run("replay", root, "--expect-freeze", generated["freeze_sha256"])
+    # The first report predates the extra decision fields. Keep all of its
+    # observations tied to the same raw replay as the expanded report.
+    archive = contract.PLAN_PATH.with_name("FAAC-Inference-P0.html").read_text(encoding="utf-8")
+    embedded = archive.split('<script id="source" type="application/json">')[1].split("</script>")[
+        0
+    ]
+    original = json.loads(embedded)
+    snapshot = {k: v for k, v in result.items() if k != "decision"}
+    snapshot["decision"] = {
+        k: v
+        for k, v in result["decision"].items()
+        if k not in {"ratios_exact", "milestone_checks", "target_reached"}
+    }
+    assert original == snapshot
     windows = result.pop("windows")
     assert result == generated and result["synthetic"] and result["gpu_measurements"] == 0
     assert len(windows) == result["window_count"] == 108

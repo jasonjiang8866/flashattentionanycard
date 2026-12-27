@@ -36,6 +36,11 @@ The GPU scoreboard is empty.
 
 ## CPU rehearsal
 
+[Open the original compact report](FAAC-Inference-P0.html) (中文, December 23).
+Switch between 243 and 244 qualifying requests, then filter all 108 windows.
+This snapshot records the original 52 tests. The expanded report below adds exact
+milestone votes and more boundary cases. Both use the same frozen synthetic streams.
+
 [Download the interactive report](FAAC-P0-Scorer.html) (中文) and open it locally
 in a browser. Inspect all 108 synthetic windows, change the pass counts and
 pair ratios, or export the replay and 22 boundary cases as JSON.
