@@ -105,8 +105,10 @@ def worker_payload(evidence):
 
 
 def check_budget(api, *, reserve, horizon_hours):
-    checked = provider.budget(api, reserve=reserve, horizon_hours=horizon_hours)
-    report = budget_probe.probe(api, compare_legacy=True)
+    checked, now, current, history = provider.checked_snapshot(
+        api, reserve=reserve, horizon_hours=horizon_hours
+    )
+    report = budget_probe.compare(api, now, current, history)
     if not all(
         report.get(k) is True
         for k in (

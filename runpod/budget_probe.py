@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from http.client import HTTPException
 
-from runpod.account_budget import BudgetReadError, amount, read_account
+from runpod.account_budget import BudgetReadError, amount, read_snapshot, utc_stamp
 from runpod.provider import Runpod, request
 
 # Same scale as the REST records-vs-total check. Only classifies a discrepancy.
@@ -38,21 +38,12 @@ def _legacy(api, now):
     return amount(user["clientBalance"]), amount(user["currentSpendPerHr"]), charged, charges
 
 
-def _utc_date(value):
-    if not isinstance(value, str):
-        raise TypeError
-    stamp = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
-    if stamp.utcoffset() is None:
-        raise ValueError
-    return stamp.astimezone(timezone.utc).date()
-
-
 def _component_flags(records, previous):
     """Compare each UTC bucket with narrower REST cost groups without logging costs."""
     fields = ("podGpuAmount", "podCpuAmount", "podDiskAmount")
     try:
         by_day = {
-            _utc_date(row["startTime"]): [amount(row[key], signed=True) for key in fields]
+            utc_stamp(row["startTime"]).date(): [amount(row[key], signed=True) for key in fields]
             for row in records
         }
     except (KeyError, TypeError, ValueError, ArithmeticError):
@@ -75,7 +66,7 @@ def _component_flags(records, previous):
 def _diagnose(history, charged, legacy, rows, today):
     """Return flags only. Neither billing data nor these flags enter a launch decision."""
     daily = {
-        _utc_date(row["startTime"]): abs(amount(row["totalAmount"], signed=True))
+        utc_stamp(row["startTime"]).date(): abs(amount(row["totalAmount"], signed=True))
         for row in history["records"]
     }
     aggregate = abs(amount(history["metadata"]["totals"]["totalAmount"], signed=True))
@@ -90,7 +81,7 @@ def _diagnose(history, charged, legacy, rows, today):
     previous = defaultdict(Decimal)
     try:
         for row in rows:
-            day = _utc_date(row.get("updatedAt"))
+            day = utc_stamp(row.get("updatedAt")).date()
             if not today.replace(day=1) <= day <= today:
                 raise ValueError
             previous[day] += abs(amount(row["amount"], signed=True))
@@ -114,42 +105,33 @@ def _diagnose(history, charged, legacy, rows, today):
     }
 
 
+def compare(api, now, current, history, *, explain=False):
+    """Compare one already validated REST snapshot. Only manual checks request more detail."""
+    report = {"rest_v2_readable": True}
+    try:
+        old = _legacy(api, now)
+    except (KeyError, TypeError, ValueError, ArithmeticError, RuntimeError, HTTPException, OSError):
+        return {**report, "legacy_readable": False}
+    report.update(
+        balance_matches=current[0] == old[0],
+        hourly_spend_matches=current[1] == old[1],
+        monthly_charges_match=current[2] == old[2],
+    )
+    if not report["monthly_charges_match"]:
+        report.update(_diagnose(history, current[2], old[2], old[3], now.date()))
+        if explain:
+            from runpod.billing_replay import explain_difference
+
+            report.update(explain_difference(api, request, now, history, old[3]))
+    return report
+
+
 def probe(api, *, compare_legacy=False):
     now = datetime.now(timezone.utc)
-    history = None
-
-    def get(path):
-        # Reuse the exact response validated by the reader. A second request
-        # might sample a different bill and introduce its own discrepancy.
-        nonlocal history
-        response = api.call(path)
-        if path.startswith("/billing?"):
-            history = response
-        return response
-
-    current = read_account(get if compare_legacy else api.call, now)
-    report = {"rest_v2_readable": True}
-    if compare_legacy:
-        try:
-            old = _legacy(api, now)
-        except (
-            KeyError,
-            TypeError,
-            ValueError,
-            ArithmeticError,
-            RuntimeError,
-            HTTPException,
-            OSError,
-        ):
-            return {**report, "legacy_readable": False}
-        report.update(
-            balance_matches=current[0] == old[0],
-            hourly_spend_matches=current[1] == old[1],
-            monthly_charges_match=current[2] == old[2],
-        )
-        if not report["monthly_charges_match"]:
-            report.update(_diagnose(history, current[2], old[2], old[3], now.date()))
-    return report
+    current, history = read_snapshot(api.call, now)
+    if not compare_legacy:
+        return {"rest_v2_readable": True}
+    return compare(api, now, current, history, explain=True)
 
 
 def main():

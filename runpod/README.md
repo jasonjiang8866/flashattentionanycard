@@ -40,7 +40,19 @@ GraphQL 的 `updatedAt` 只用来推断 UTC 日期。时间戳缺失、无效或
 
 如能读取 REST 分项，额外将每天的 Pod 计算费、计算费加磁盘费分别与旧接口比较，
 并检查差异是否仅在月初第一天、REST 是否逐日覆盖。所有输出仍只有布尔值。
-日期来自旧接口的更新时间，分项恰好吻合也只提供排查线索。FA1 要求三项对照全部通过。
+手动对账遇到月累计差异时，还会执行以下只读复核。
+
+- 核对 REST 逐日、分项和服务端汇总。逐时账单按 UTC 日及费用类别重算，
+  [Pod 明细](https://docs.runpod.io/api-reference-v2/billing/get-pod-billing-history)
+  按日重算 GPU、CPU 和磁盘费用。分别查看 `rest_hourly_matches_daily` 和
+  `rest_pod_details_match_daily`。缺字段、重复、分页或范围不符时，不能当作已核实。
+- 超过七天时，在一次额外的 GraphQL 查询中按七天分段。用更新时间和带符号金额
+  逐条比较，保留重复次数。`legacy_windows_recover_rows` 表示分段结果包含原查询的
+  全部行且有新增行。`legacy_windows_match_rest_daily` 表示分段合计与 REST 逐日吻合。
+  更新时间落在分段之外时不作推断。结果不能单独证明旧接口存在条数限制。
+
+FA1 的预算和三项对照共用同一份 REST 快照，不重复取数，也不执行这些扩展查询。
+即使额外复核吻合，原始月累计不一致仍会阻止付费运行。
 
 ## FA1 单卡验证
 
