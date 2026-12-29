@@ -1,0 +1,134 @@
+{
+  "protocol": "faac_inference_4090_v1",
+  "status": "proposed",
+  "execution": "none",
+  "score": {
+    "name": "median_paired_qualified_output_tokens_per_second_per_gpu_ratio",
+    "numerator": "B_frozen_candidate",
+    "denominator": "A_best_tested_stock_vllm",
+    "target": 3.57,
+    "milestones": [1.5, 2.0, 3.57],
+    "minimum_pairs_at_milestone": 5,
+    "require_all_pairs_valid": true,
+    "eligibility": "primary_and_guard_and_quality",
+    "comparison": "unrounded"
+  },
+  "platform": {
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "count": 1,
+    "compute_capability": [8, 9],
+    "model": "Qwen/Qwen3-8B",
+    "weights_and_tokenizer_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "layers": 36,
+    "q_heads": 32,
+    "kv_heads": 8,
+    "head_dim": 128,
+    "dtype": "bfloat16",
+    "kv_dtype_resolved": "bfloat16",
+    "vllm": "0.35.0",
+    "vllm_revision": "4cc0dd4cb95e7cbe783e2532778520cfda95b914",
+    "tp": 1,
+    "pp": 1,
+    "max_model_len": 4096,
+    "gpu_memory_utilization": 0.90,
+    "prefix_caching": false,
+    "chunked_prefill": true,
+    "offload": false,
+    "speculative_decoding": false,
+    "quantization": false,
+    "engine_seed": 42
+  },
+  "timed_request": {
+    "endpoint": "/v1/completions",
+    "prompt_format": "token_ids",
+    "add_special_tokens": false,
+    "temperature": 0,
+    "n": 1,
+    "stream": true,
+    "stream_interval": 1,
+    "return_token_ids": true,
+    "ignore_eos": true,
+    "timeout_s": 30
+  },
+  "workloads": {
+    "primary": {"input": 512, "output": 128},
+    "diagnostic_only": {
+      "prefill": {"input": 2048, "output": 128},
+      "decode": {"input": 128, "output": 512}
+    }
+  },
+  "slo": {
+    "ttft_ms_max": 500,
+    "tpot_ms_max": 40,
+    "joint_pass_fraction_min": 0.95,
+    "p99_per_request_max_gap_ms_max": 200,
+    "errors_allowed": 0,
+    "quantile": "nearest_rank"
+  },
+  "unscored": {
+    "pilot": {"seed": 301, "concurrency": [1, 8, 16, 32], "requests": 32},
+    "development": {"seed": 302, "concurrency": [8, "best_feasible_pilot"], "requests": 64, "orders": ["AB", "BA"], "gain_min": 0.05, "loss_max": 0.05},
+    "diagnostics": {"seed": 303, "concurrency": [1, 8], "requests": 32}
+  },
+  "selection": {
+    "stock_control": "auto",
+    "profile_product": {
+      "max_num_seqs": [8, 16, 32],
+      "max_num_batched_tokens": [512, 2048]
+    },
+    "seed_warmup": 400,
+    "warmup_requests_per_window": 48,
+    "screen": {"seed": 401, "profiles": 7, "concurrency": [8, 16, 32], "requests": 64},
+    "refine": {"seed": 402, "profiles": 3, "concurrency": [4, 8, 12, 16, 24, 32, 48], "requests": 128},
+    "refine_must_include": "auto",
+    "invalidate_boundary_winner": true
+  },
+  "confirmation": {
+    "capacity": {"mode": "closed_loop", "requests": 256},
+    "guard": {
+      "mode": "open_loop_regular",
+      "requests": 128,
+      "fraction_of_A_refine_completed_rps": 0.8,
+      "max_p99_client_lateness_ms": 5,
+      "p95_limit_factor_vs_A": 1.05,
+      "additional_ttft_ms": 2,
+      "additional_tpot_ms": 1
+    },
+    "pairs": [
+      {"seed": 801, "order": "AB"},
+      {"seed": 802, "order": "BA"},
+      {"seed": 803, "order": "BA"},
+      {"seed": 804, "order": "AB"},
+      {"seed": 805, "order": "AB"},
+      {"seed": 806, "order": "BA"}
+    ],
+    "baseline_max_mad_over_median": 0.10,
+    "bootstrap": {"unit": "pair", "resamples": 10000, "seed": 357, "percentiles": [2.5, 97.5]}
+  },
+  "quality": {
+    "development_seed": 403,
+    "confirmation_seed": 901,
+    "teacher_forced_sequences": 64,
+    "teacher_forced_positions_per_sequence": 32,
+    "mean_nll_increase_max_nats": 0.01,
+    "top1_agreement_min": 0.99,
+    "greedy_tasks": {"lookup": 64, "arithmetic": 64},
+    "natural_eos": true,
+    "max_new_tokens": 64,
+    "minimum_correct_each_arm": 116,
+    "max_net_correct_loss": 1
+  },
+  "freeze_before_measurement": [
+    "image_digest_and_dependency_lock",
+    "weight_shard_and_tokenizer_hashes",
+    "prompt_generator_revision_and_split_hashes",
+    "runner_revision_and_clock_checks",
+    "device_and_host_manifest"
+  ],
+  "freeze_before_confirmation": [
+    "candidate_patch_and_dispatch_contract",
+    "A_and_B_resolved_settings_and_concurrency",
+    "guard_arrival_rate",
+    "selection_records_and_digest"
+  ]
+}
